@@ -12,22 +12,18 @@ const toNum = (val: unknown): number => {
   return parseFloat(cleaned) || 0;
 };
 
+const findVal = (row: Record<string, unknown>, startsWith: string): number => {
+  const key = Object.keys(row).find(k =>
+    k.trim().toLowerCase().startsWith(startsWith.toLowerCase())
+  );
+  return key ? toNum(row[key]) : 0;
+};
+
 export interface ParsedRow {
-  year: number;
-  month: number;
-  area_name: string;
-  agent_name: string;
-  client_code: string;
-  client_name: string;
-  to_ytd: number;
-  to_month: number;
-  open_order: number;
-  picking: number;
-  target_quarter: number;
-  target_year: number;
-  forecast: number;
-  target_premio_q: number;
-  target_premio_year: number;
+  year: number; month: number; area_name: string; agent_name: string;
+  client_code: string; client_name: string; to_ytd: number; to_month: number;
+  open_order: number; picking: number; target_quarter: number;
+  target_year: number; forecast: number; target_premio_q: number; target_premio_year: number;
 }
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
@@ -38,8 +34,7 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
     if (!monthNum) return;
 
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], {
-      range: 3, // Riga 4 (indice base 0)
-      defval: 0
+      range: 3, defval: 0
     });
 
     rows.forEach(r => {
@@ -50,21 +45,17 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
       results.push({
         year, month: monthNum,
         area_name: String(r['Area Manager'] || '').trim(),
-        agent_name: agent,
-        client_code: code,
+        agent_name: agent, client_code: code,
         client_name: String(r['Nome'] || '').trim(),
-        to_ytd: toNum(r['TO YTD']),
-        to_month: toNum(r['TO Month']),
-        open_order: toNum(r['Open order + ZT']),
-        picking: toNum(r['Picking']),
-        target_quarter: toNum(r['Obiettivo Q1 + Q2 + Q3 + Q4']),
-        target_year: toNum(r["OBIETTIVO'26 annuo"]),
+        to_ytd: toNum(r['TO YTD']), to_month: toNum(r['TO Month']),
+        open_order: toNum(r['Open order + ZT']), picking: toNum(r['Picking']),
+        target_quarter: findVal(r, 'Obiettivo Q1'),
+        target_year: findVal(r, 'OBIETTIVO'),
         forecast: toNum(r['Forecast']),
-        target_premio_q: toNum(r['Obiettivo premio Q4']),
-        target_premio_year: toNum(r['Obiettivo premio 2026'])
+        target_premio_q: findVal(r, 'Obiettivo premio Q'),
+        target_premio_year: findVal(r, 'Obiettivo premio 20')
       });
     });
   });
-
   return results;
 }
