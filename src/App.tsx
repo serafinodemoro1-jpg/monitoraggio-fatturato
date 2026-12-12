@@ -11,7 +11,6 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => listener.subscription.unsubscribe();
   }, []);
-
   if (!session) return <Login />;
 
   return (
