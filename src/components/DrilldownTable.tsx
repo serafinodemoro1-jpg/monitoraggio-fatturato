@@ -27,7 +27,7 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
             const gQ = formatGap(r.ytd, r.targetQ); const gP = formatGap(r.ytd, r.premioQ);
             return (
               <tr key={r.key} onClick={() => onSelect?.(r.key)} className={`cursor-pointer ${selectedKey === r.key ? 'bg-blue-100 font-semibold' : 'hover:bg-blue-50'}`}>
-                <td className="p-3 font-medium">{r.label} <span className="text-xs text-slate-400">{r.subLabel}</span></td>
+                <td className="p-3 font-medium">{r.label || r.subLabel} {r.label && r.subLabel && <span className="text-xs text-slate-400">{r.subLabel}</span>}</td>
                 <td className="p-3 text-right font-semibold">{formatEur(r.ytd)}</td><td className="p-3 text-right">{formatEur(r.targetQ)}</td>
                 <td className={`p-3 font-semibold ${gQ.ok ? 'text-emerald-600' : 'text-red-600'}`}>{gQ.text}</td>
                 <td className={`p-3 font-medium ${gP.ok ? 'text-emerald-600' : 'text-amber-600'}`}>{gP.text}</td>
