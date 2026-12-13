@@ -22,7 +22,7 @@ export function FamilyMonitorGrid({ families, pyFamilies }: { families: FamilyTo
     <div className="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-md border border-indigo-100 mb-6">
       <div className="flex items-center gap-2 mb-4">
         <span className="p-1.5 rounded-lg bg-indigo-100 text-indigo-700"><Layers className="w-4 h-4" /></span>
-        <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Monitoraggio Obiettivi Personali (vs Anno Precedente)</h3>
+        <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">OBIETTIVI PERSONALI (vs Anno Precedente)</h3>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {ITEMS.map(it => {
