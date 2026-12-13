@@ -17,9 +17,11 @@ export default function App() {
   const [month, setMonth] = useState<number>(12);
   const [agentFilter, setAgentFilter] = useState<string>('');
 
-  const loadData = async () => {
-    const { data: prof } = await supabase.from('profiles').select('role').single();
-    if (prof) setRole(prof.role);
+   const loadData = async () => {
+    if (!session?.user?.id) return;
+    const { data: prof } = await supabase.from('profiles')
+      .select('role').eq('id', session.user.id).maybeSingle();
+    if (prof?.role) setRole(prof.role);
     const { data } = await supabase.from('monthly_reports').select('*').in('year', [year, year - 1]);
     setRows(data || []);
   };
