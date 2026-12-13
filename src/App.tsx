@@ -77,7 +77,7 @@ export default function App() {
             </button>
           </nav>
           <div className="mt-4 pt-4 border-t border-white/15 space-y-2.5">
-            <button onClick={() => setShowFamilies(v => !v)} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${showFamilies ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" />{showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}</button>
+            <button onClick={() => setShowFamilies(v => !v)} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${showFamilies ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showFamilies ? 'Nascondi Obiettivi Personali' : 'Monitoraggio Obiettivi Personali'}</span></button>
             {isDirector && areas.length > 1 && (
               <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="w-full bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
             )}
