@@ -1,6 +1,5 @@
 {
   "rewrites": [
-    { "source": "/supabase/(.*)", "destination": "/api/proxy?p=$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
