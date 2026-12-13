@@ -14,20 +14,8 @@ const toNum = (val: unknown): number => {
   return parseFloat(String(val).replace(/\./g, '').replace(',', '.').trim()) || 0;
 };
 
-const findCol = (row: Record<string, unknown>, prefix: string) => {
-  const k = Object.keys(row).find(key => key.trim().toLowerCase().startsWith(prefix.toLowerCase()));
-  return k ? row[k] : undefined;
-};
-
-const findVal = (row: Record<string, unknown>, prefix: string): number => toNum(findCol(row, prefix));
-
-const findText = (row: Record<string, unknown>, prefixes: string[]): string => {
-  for (const p of prefixes) {
-    const v = findCol(row, p);
-    if (v !== undefined && String(v).trim() !== '' && String(v).trim() !== '0') return String(v).trim();
-  }
-  return '';
-};
+const colIdx = (headers: any[], prefix: string): number =>
+  headers.findIndex(h => String(h || '').trim().toLowerCase().startsWith(prefix.toLowerCase()));
 
 export interface ParsedRow {
   year: number; month: number; area_name: string; agent_name: string; client_code: string; client_name: string;
@@ -37,37 +25,34 @@ export interface ParsedRow {
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
   const agg = new Map<string, ParsedRow>();
-  let debugShown = false;
 
   wb.SheetNames.forEach(sheetName => {
     const monthNum = detectMonth(sheetName);
     if (!monthNum) return;
     const raw = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[sheetName], { header: 1, defval: '' });
-    const headerIdx = raw.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'cliente'));
-    if (headerIdx === -1) return;
+    const hIdx = raw.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'cliente'));
+    if (hIdx === -1) return;
 
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], { range: headerIdx, defval: 0 });
-    if (!debugShown && rows.length > 0) { alert('Colonne lette: ' + Object.keys(rows[0]).join(' | ')); debugShown = true; }
-    rows.forEach(r => {
-      const code = findText(r, ['Cliente', 'Cod']);
-      const agent = findText(r, ['Agente']);
+    const h = raw[hIdx];
+    const iCode = colIdx(h, 'cliente'), iAgent = colIdx(h, 'agente'), iArea = colIdx(h, 'area');
+    const iName = colIdx(h, 'nome') !== -1 ? colIdx(h, 'nome') : iCode + 1;
+    const iYtd = colIdx(h, 'to ytd'), iMonth = colIdx(h, 'to month'), iOpen = colIdx(h, 'open order');
+    const iPick = colIdx(h, 'picking'), iTq = colIdx(h, 'obiettivo q1'), iTy = colIdx(h, 'obiettivo\'');
+    const iFor = colIdx(h, 'forecast'), iPq = colIdx(h, 'obiettivo premio q'), iPy = colIdx(h, 'obiettivo premio 20');
+
+    raw.slice(hIdx + 1).forEach(r => {
+      const code = String(r[iCode] || '').trim(), agent = String(r[iAgent] || '').trim();
       if (!code || !agent || code.toLowerCase().includes('totale')) return;
-
-      const key = `${monthNum}|${agent}|${code}`;
-      const prev = agg.get(key);
-      const cName = findText(r, ['Nome', 'Ragione', 'Descrizione', 'Cliente Nome']) || prev?.client_name || code;
+      const key = `${monthNum}|${agent}|${code}`, prev = agg.get(key);
+      const name = String(r[iName] || '').trim() || prev?.client_name || code;
       agg.set(key, {
-        year, month: monthNum, area_name: findText(r, ['Area Manager', 'Area']),
-        agent_name: agent, client_code: code, client_name: cName,
-        to_ytd: (prev?.to_ytd || 0) + findVal(r, 'TO YTD'),
-        to_month: (prev?.to_month || 0) + findVal(r, 'TO Month'),
-        open_order: (prev?.open_order || 0) + findVal(r, 'Open order'),
-        picking: (prev?.picking || 0) + findVal(r, 'Picking'),
-        target_quarter: (prev?.target_quarter || 0) + findVal(r, 'Obiettivo Q1'),
-        target_year: (prev?.target_year || 0) + findVal(r, 'OBIETTIVO'),
-        forecast: (prev?.forecast || 0) + findVal(r, 'Forecast'),
-        target_premio_q: (prev?.target_premio_q || 0) + findVal(r, 'Obiettivo premio Q'),
-        target_premio_year: (prev?.target_premio_year || 0) + findVal(r, 'Obiettivo premio 20')
+        year, month: monthNum, area_name: String(r[iArea] || '').trim(), agent_name: agent,
+        client_code: code, client_name: name,
+        to_ytd: (prev?.to_ytd || 0) + toNum(r[iYtd]), to_month: (prev?.to_month || 0) + toNum(r[iMonth]),
+        open_order: (prev?.open_order || 0) + toNum(r[iOpen]), picking: (prev?.picking || 0) + toNum(r[iPick]),
+        target_quarter: (prev?.target_quarter || 0) + toNum(r[iTq]), target_year: (prev?.target_year || 0) + toNum(r[iTy]),
+        forecast: (prev?.forecast || 0) + toNum(r[iFor]), target_premio_q: (prev?.target_premio_q || 0) + toNum(r[iPq]),
+        target_premio_year: (prev?.target_premio_year || 0) + toNum(r[iPy])
       });
     });
   });
