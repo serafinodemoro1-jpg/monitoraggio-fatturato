@@ -24,7 +24,7 @@ export interface ParsedRow {
 }
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
-  const agg = new Map<string, ParsedRow>();
+  const agg = new Map<string, ParsedRow>(), names = new Map<string, string>();
 
   wb.SheetNames.forEach(sheetName => {
     const monthNum = detectMonth(sheetName);
@@ -33,8 +33,7 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
     const hIdx = raw.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'cliente'));
     if (hIdx === -1) return;
 
-    const h = raw[hIdx];
-    const iCode = colIdx(h, 'cliente'), iAgent = colIdx(h, 'agente'), iArea = colIdx(h, 'area');
+    const h = raw[hIdx], iCode = colIdx(h, 'cliente'), iAgent = colIdx(h, 'agente'), iArea = colIdx(h, 'area');
     const iName = colIdx(h, 'nome') !== -1 ? colIdx(h, 'nome') : iCode + 1;
     const iYtd = colIdx(h, 'to ytd'), iMonth = colIdx(h, 'to month'), iOpen = colIdx(h, 'open order');
     const iPick = colIdx(h, 'picking'), iTq = colIdx(h, 'obiettivo q1'), iTy = colIdx(h, 'obiettivo\'');
@@ -43,11 +42,12 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
     raw.slice(hIdx + 1).forEach(r => {
       const code = String(r[iCode] || '').trim(), agent = String(r[iAgent] || '').trim();
       if (!code || !agent || code.toLowerCase().includes('totale')) return;
+      const rawName = String(r[iName] || '').trim();
+      if (rawName && rawName !== code) names.set(code, rawName);
       const key = `${monthNum}|${agent}|${code}`, prev = agg.get(key);
-      const name = String(r[iName] || '').trim() || prev?.client_name || code;
       agg.set(key, {
         year, month: monthNum, area_name: String(r[iArea] || '').trim(), agent_name: agent,
-        client_code: code, client_name: name,
+        client_code: code, client_name: rawName || names.get(code) || prev?.client_name || '',
         to_ytd: (prev?.to_ytd || 0) + toNum(r[iYtd]), to_month: (prev?.to_month || 0) + toNum(r[iMonth]),
         open_order: (prev?.open_order || 0) + toNum(r[iOpen]), picking: (prev?.picking || 0) + toNum(r[iPick]),
         target_quarter: (prev?.target_quarter || 0) + toNum(r[iTq]), target_year: (prev?.target_year || 0) + toNum(r[iTy]),
@@ -56,5 +56,5 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
       });
     });
   });
-  return Array.from(agg.values());
+  return Array.from(agg.values()).map(r => ({ ...r, client_name: r.client_name || names.get(r.client_code) || r.client_code }));
 }
