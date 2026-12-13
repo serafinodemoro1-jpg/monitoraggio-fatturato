@@ -28,7 +28,7 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
       </div>
       <div className="md:hidden divide-y divide-indigo-100/80">
         {rows.map((r, idx) => {
-          const gQ = formatGap(r.ytd, r.targetQ); const gP = formatGap(r.ytd, r.premioQ);
+          const gQ = formatGap(r.ytd, r.targetQ);
           const barW = r.targetQ > 0 ? Math.min(100, Math.max(0, (r.ytd / r.targetQ) * 100)) : 0;
           return (
             <div key={`m-${r.key}-${idx}`} onClick={() => onSelect?.(r.key)} className={`p-3.5 transition-colors active:bg-indigo-100 ${selectedKey === r.key ? 'bg-indigo-50/90 border-l-4 border-l-indigo-600' : 'bg-white'}`}>
@@ -47,7 +47,6 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
               <div className="w-full bg-slate-100 h-1.5 rounded-full mb-2 overflow-hidden"><div className="bg-gradient-to-r from-indigo-500 to-violet-500 h-full rounded-full" style={{ width: `${barW}%` }} /></div>
               <div className="flex flex-wrap gap-1.5 text-[11px]">
                 <span className={`px-2 py-0.5 rounded-full font-bold ${gQ.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>Target: {gQ.text}</span>
-                <span className={`px-2 py-0.5 rounded-full font-bold ${gP.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}`}>Premio: {gP.text}</span>
               </div>
             </div>
           );
@@ -58,12 +57,12 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
           <thead className="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th className="p-3.5">Nome</th><th className="p-3.5">Trimestri</th><th className="p-3.5 text-right">Fatt. Mese</th>
-              <th className="p-3.5 text-right">TO YTD</th><th className="p-3.5 text-right">Target Q</th><th className="p-3.5">Distanza Target Q</th><th className="p-3.5">Extra Premio Q</th>
+              <th className="p-3.5 text-right">TO YTD</th><th className="p-3.5 text-right">Target Q</th><th className="p-3.5">Distanza Target Q</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r, idx) => {
-              const gQ = formatGap(r.ytd, r.targetQ); const gP = formatGap(r.ytd, r.premioQ);
+              const gQ = formatGap(r.ytd, r.targetQ);
               const barW = r.targetQ > 0 ? Math.min(100, Math.max(0, (r.ytd / r.targetQ) * 100)) : 0;
               return (
                 <tr key={`${r.key}-${idx}`} onClick={() => onSelect?.(r.key)} className={`cursor-pointer transition-colors ${selectedKey === r.key ? 'bg-indigo-100/80 font-semibold' : 'hover:bg-indigo-50/50'}`}>
@@ -73,7 +72,6 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
                   <td className="p-3.5 text-right"><span className="font-extrabold text-indigo-950">{formatEur(r.ytd)}</span><div className="w-20 ml-auto bg-slate-100 h-1 rounded-full mt-1 overflow-hidden"><div className="bg-indigo-500 h-full rounded-full" style={{ width: `${barW}%` }} /></div></td>
                   <td className="p-3.5 text-right font-medium text-slate-600">{formatEur(r.targetQ)}</td>
                   <td className="p-3.5"><span className={`px-2.5 py-1 rounded-full text-xs font-bold ${gQ.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>{gQ.text}</span></td>
-                  <td className="p-3.5"><span className={`px-2.5 py-1 rounded-full text-xs font-bold ${gP.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}`}>{gP.text}</span></td>
                 </tr>
               );
             })}
@@ -83,4 +81,5 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
     </div>
   );
 }
+
 
