@@ -17,12 +17,12 @@ const ITEMS: { key: keyof FamilyTotals; label: string; card: string; bar: string
   { key: 'pipeline_attiva', label: 'Pipeline Attiva', card: 'from-emerald-50/80 to-lime-50 border-emerald-200 border-t-emerald-600', bar: 'from-emerald-500 to-lime-600' },
 ];
 
-export function FamilyMonitorGrid({ families, pyFamilies }: { families: FamilyTotals; pyFamilies: FamilyTotals }) {
+export function FamilyMonitorGrid({ title = 'OBIETTIVI PERSONALI', families, pyFamilies }: { title?: string; families: FamilyTotals; pyFamilies: FamilyTotals }) {
   return (
     <div className="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-md border border-indigo-100 mb-6">
       <div className="flex items-center gap-2 mb-4">
         <span className="p-1.5 rounded-lg bg-indigo-100 text-indigo-700"><Layers className="w-4 h-4" /></span>
-        <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">OBIETTIVI PERSONALI (vs Anno Precedente)</h3>
+        <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">{title} (vs Anno Precedente)</h3>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {ITEMS.map(it => {
