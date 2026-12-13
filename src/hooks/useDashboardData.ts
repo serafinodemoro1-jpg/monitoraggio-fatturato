@@ -25,8 +25,8 @@ export function useDashboardData(
       if (!agentFilter || r.agent_name === agentFilter) allClients.push({ key: r.client_code, label: r.client_name, subLabel: `(${r.client_code})`, ...it });
     });
     const sortGap = (a: SummaryRow, b: SummaryRow) => (a.ytd - a.targetQ) - (b.ytd - b.targetQ);
-    const agents = Array.from(agMap.values()).filter(a => a.label.toLowerCase().includes(agentSearch.toLowerCase())).sort(sortGap);
-    const clients = allClients.filter(c => `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
+    const agents = Array.from(agMap.values()).filter(a => (!agentFilter || a.key === agentFilter) && a.label.toLowerCase().includes(agentSearch.toLowerCase())).sort(sortGap);
+    const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
     const totals = active.reduce((a, b) => ({ monthRev: a.monthRev + b.monthRev, ytd: a.ytd + b.ytd, pyYtd: a.pyYtd + b.pyYtd, targetQ: a.targetQ + b.targetQ }), { monthRev: 0, ytd: 0, pyYtd: 0, targetQ: 0 });
     return { totals, agents, clients, chart };
