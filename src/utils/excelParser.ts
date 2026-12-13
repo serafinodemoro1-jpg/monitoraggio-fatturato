@@ -41,13 +41,14 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
 
     raw.slice(hIdx + 1).forEach(r => {
       const rawCode = String(r[iCode] || '').trim(), rawName = String(r[iName] || '').trim();
-      const agent = String(r[iAgent] || '').trim() || 'Direzionale / Non assegnato';
+      const agent = (String(r[iAgent] || '').trim() || 'DIREZIONALE / NON ASSEGNATO').toUpperCase();
+      const area = (String(r[iArea] || '').trim() || 'NON ASSEGNATA').toUpperCase();
       const code = rawCode || rawName;
-      if (!code || `${code} ${rawName} ${agent}`.toLowerCase().includes('totale')) return;
+      if (!code || code.toLowerCase().startsWith('totale') || rawName.toLowerCase().startsWith('totale')) return;
       if (rawCode && rawName && rawName !== rawCode) names.set(rawCode, rawName);
       const key = `${monthNum}|${agent}|${code}`, prev = agg.get(key);
       agg.set(key, {
-        year, month: monthNum, area_name: String(r[iArea] || '').trim() || 'Italia', agent_name: agent,
+        year, month: monthNum, area_name: area, agent_name: agent,
         client_code: code, client_name: rawName || names.get(code) || prev?.client_name || code,
         to_ytd: (prev?.to_ytd || 0) + toNum(r[iYtd]), to_month: (prev?.to_month || 0) + toNum(r[iMonth]),
         open_order: (prev?.open_order || 0) + toNum(r[iOpen]), picking: (prev?.picking || 0) + toNum(r[iPick]),
