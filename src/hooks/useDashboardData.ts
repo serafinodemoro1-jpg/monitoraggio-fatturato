@@ -22,9 +22,11 @@ export function useDashboardData(
     const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
     const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, prevMonthRev, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
-    const currScope = scope.filter(r => r.year === year && r.month === month);
-    const sumF = (k: keyof FamilyTotals) => currScope.reduce((s, r) => s + Number(r[k] || 0), 0);
-    const families: FamilyTotals = { wallpaint: sumF('wallpaint'), facade: sumF('facade'), lacquers: sumF('lacquers'), light_protective: sumF('light_protective'), lic: sumF('lic'), etics: sumF('etics'), extra_budget: sumF('extra_budget'), pipeline_attiva: sumF('pipeline_attiva') };
-    return { totals, agents, clients, families };
+    const buildFam = (y: number): FamilyTotals => {
+      const list = scope.filter(r => r.year === y && r.month === month);
+      const s = (k: keyof FamilyTotals) => list.reduce((acc, r) => acc + Number(r[k] || 0), 0);
+      return { wallpaint: s('wallpaint'), facade: s('facade'), lacquers: s('lacquers'), light_protective: s('light_protective'), lic: s('lic'), etics: s('etics'), extra_budget: s('extra_budget'), pipeline_attiva: s('pipeline_attiva') };
+    };
+    return { totals, agents, clients, families: buildFam(year), pyFamilies: buildFam(year - 1) };
   }, [rows, year, month, agentFilter, clientFilter, agentSearch, clientSearch]);
 }
