@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Download, Upload, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { parseExcelWorkbook } from '../utils/excelParser';
 import { downloadExcelTemplate } from '../utils/exportTemplate';
@@ -25,11 +26,12 @@ export function ExcelUploader({ year, onComplete }: { year: number; onComplete: 
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button type="button" onClick={downloadExcelTemplate} className="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100">
-        Scarica Template
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" onClick={downloadExcelTemplate} className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium backdrop-blur-sm transition-all">
+        <Download className="w-4 h-4 text-sky-200" />Scarica Template
       </button>
-      <label className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer hover:bg-emerald-700">
+      <label className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer shadow-md shadow-emerald-950/20 transition-all">
+        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
         {loading ? 'Caricamento...' : 'Carica Excel Gestionale'}
         <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" disabled={loading} />
       </label>
