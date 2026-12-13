@@ -5,10 +5,8 @@ const MONTHS_KEYS: [string, number][] = [
   ['lug', 7], ['ago', 8], ['set', 9], ['ott', 10], ['nov', 11], ['dic', 12]
 ];
 
-const detectMonth = (name: string): number | undefined => {
-  const clean = name.trim().toLowerCase();
-  return MONTHS_KEYS.find(([prefix]) => clean.startsWith(prefix))?.[1];
-};
+const detectMonth = (name: string): number | undefined =>
+  MONTHS_KEYS.find(([p]) => name.trim().toLowerCase().startsWith(p))?.[1];
 
 const toNum = (val: unknown): number => {
   if (typeof val === 'number') return val;
@@ -16,16 +14,25 @@ const toNum = (val: unknown): number => {
   return parseFloat(String(val).replace(/\./g, '').replace(',', '.').trim()) || 0;
 };
 
-const findVal = (row: Record<string, unknown>, prefix: string): number => {
+const findCol = (row: Record<string, unknown>, prefix: string) => {
   const k = Object.keys(row).find(key => key.trim().toLowerCase().startsWith(prefix.toLowerCase()));
-  return k ? toNum(row[k]) : 0;
+  return k ? row[k] : undefined;
+};
+
+const findVal = (row: Record<string, unknown>, prefix: string): number => toNum(findCol(row, prefix));
+
+const findText = (row: Record<string, unknown>, prefixes: string[]): string => {
+  for (const p of prefixes) {
+    const v = findCol(row, p);
+    if (v !== undefined && String(v).trim() !== '' && String(v).trim() !== '0') return String(v).trim();
+  }
+  return '';
 };
 
 export interface ParsedRow {
-  year: number; month: number; area_name: string; agent_name: string;
-  client_code: string; client_name: string; to_ytd: number; to_month: number;
-  open_order: number; picking: number; target_quarter: number;
-  target_year: number; forecast: number; target_premio_q: number; target_premio_year: number;
+  year: number; month: number; area_name: string; agent_name: string; client_code: string; client_name: string;
+  to_ytd: number; to_month: number; open_order: number; picking: number;
+  target_quarter: number; target_year: number; forecast: number; target_premio_q: number; target_premio_year: number;
 }
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
@@ -40,15 +47,16 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
 
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], { range: headerIdx, defval: 0 });
     rows.forEach(r => {
-      const code = String(r['Cliente'] || '').trim();
-      const agent = String(r['Agente'] || '').trim();
+      const code = findText(r, ['Cliente', 'Cod']);
+      const agent = findText(r, ['Agente']);
       if (!code || !agent || code.toLowerCase().includes('totale')) return;
 
       const key = `${monthNum}|${agent}|${code}`;
       const prev = agg.get(key);
+      const cName = findText(r, ['Nome', 'Ragione', 'Descrizione', 'Cliente Nome']) || prev?.client_name || code;
       agg.set(key, {
-        year, month: monthNum, area_name: String(r['Area Manager'] || '').trim(),
-        agent_name: agent, client_code: code, client_name: String(r['Nome'] || '').trim(),
+        year, month: monthNum, area_name: findText(r, ['Area Manager', 'Area']),
+        agent_name: agent, client_code: code, client_name: cName,
         to_ytd: (prev?.to_ytd || 0) + findVal(r, 'TO YTD'),
         to_month: (prev?.to_month || 0) + findVal(r, 'TO Month'),
         open_order: (prev?.open_order || 0) + findVal(r, 'Open order'),
