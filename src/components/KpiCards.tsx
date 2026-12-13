@@ -2,14 +2,15 @@ import { TrendingUp, Target, Flag, CheckCircle2 } from 'lucide-react';
 import { formatEur, formatPerc, formatGap } from '../utils/formatters';
 
 interface Props {
-  monthRev: number; pyMonthRev: number; pyYtd: number; openOrder: number; picking: number; ytd: number; targetQ: number; premioQ: number; premioYear: number;
+  monthRev: number; pyMonthRev: number; targetMonth: number; pyYtd: number; openOrder: number; picking: number; ytd: number; targetQ: number; premioQ: number; premioYear: number;
 }
 
-export function KpiCards({ monthRev, pyMonthRev, pyYtd, openOrder, picking, ytd, targetQ }: Props) {
+export function KpiCards({ monthRev, pyMonthRev, targetMonth, pyYtd, openOrder, picking, ytd, targetQ }: Props) {
   const gapQ = formatGap(ytd, targetQ);
   const rawPercQ = targetQ > 0 ? (ytd / targetQ) * 100 : 0;
   const barQ = Math.min(100, Math.max(0, rawPercQ));
   const monthVsPy = pyMonthRev > 0 ? ((monthRev - pyMonthRev) / pyMonthRev) * 100 : 0;
+  const monthPercObj = targetMonth > 0 ? (monthRev / targetMonth) * 100 : 0;
   const targetVsPy = pyYtd > 0 ? ((targetQ - pyYtd) / pyYtd) * 100 : 0;
 
   return (
@@ -23,7 +24,7 @@ export function KpiCards({ monthRev, pyMonthRev, pyYtd, openOrder, picking, ytd,
           <p className="text-2xl font-extrabold text-slate-800">{formatEur(monthRev)}</p>
           {pyMonthRev > 0 && <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${monthVsPy >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{formatPerc(monthVsPy)} vs PY</span>}
         </div>
-        <p className="text-xs text-slate-500 font-medium mt-1">PY Mese: <strong className="text-slate-700">{formatEur(pyMonthRev)}</strong></p>
+        <p className="text-xs text-slate-500 font-medium mt-1">Obiettivo Mese: <strong className="text-indigo-700">{formatEur(targetMonth)}</strong> {targetMonth > 0 && <span className="font-bold">({monthPercObj.toFixed(1)}%)</span>} • PY: <strong>{formatEur(pyMonthRev)}</strong></p>
         <div className="mt-2.5 pt-2 border-t border-blue-200/50 flex justify-between text-xs text-slate-600 font-medium">
           <span>Open+ZT: <strong className="text-slate-800">{formatEur(openOrder)}</strong></span>
           <span>Picking: <strong className="text-slate-800">{formatEur(picking)}</strong></span>
