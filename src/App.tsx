@@ -43,7 +43,8 @@ export default function App() {
     return () => l.subscription.unsubscribe();
   }, []);
   useEffect(() => { if (session) loadData(); }, [session, year]);
-  const isManager = role === 'commercial_director' || role === 'area_manager';
+  const isDirector = role === 'commercial_director';
+  const isManager = isDirector || role === 'area_manager';
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
   const { totals, agents, clients, families, pyFamilies, qStatus } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
@@ -68,19 +69,19 @@ export default function App() {
           </div>
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button onClick={() => setShowFamilies(v => !v)} className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm ${showFamilies ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4" />{showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}</button>
-            {role === 'commercial_director' && areas.length > 1 && (
+            {isDirector && areas.length > 1 && (
               <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="col-span-2 sm:col-span-1 bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
             )}
             <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{[2025, 2026, 2027].map(y => <option key={y} value={y} className="text-slate-800">{y}</option>)}</select>
             <select value={month} onChange={e => setMonth(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
-            {isManager && <div className="col-span-2 sm:col-span-1"><ExcelUploader year={year} onComplete={loadData} /></div>}
+            {isDirector && <div className="col-span-2 sm:col-span-1"><ExcelUploader year={year} onComplete={loadData} /></div>}
             <button onClick={() => supabase.auth.signOut()} className="hidden lg:flex items-center gap-1 text-sm font-medium text-rose-100 hover:text-white bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/30 px-3 py-2 rounded-xl transition-all"><LogOut className="w-4 h-4" />Esci</button>
           </div>
         </div>
       </div>
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5">
         <div className="flex flex-wrap items-center gap-2 mb-4 text-xs sm:text-sm">
-          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-700'}`}>{role === 'commercial_director' ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
+          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-700'}`}>{isDirector ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
           {areaFilter && <button onClick={() => { setAgentFilter(''); setClientFilter(''); }} className="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700 font-medium">Area: {areaFilter}</button>}
           {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold">Agente: {agentFilter} ✕</button>}
           {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
