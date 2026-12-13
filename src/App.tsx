@@ -41,6 +41,7 @@ export default function App() {
   }, []);
   useEffect(() => { if (session) loadData(); }, [session, year]);
 
+  const isManager = role === 'commercial_director' || role === 'area_manager';
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
   const { totals, agents, clients, families, pyFamilies } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
@@ -52,7 +53,7 @@ export default function App() {
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h1 className="text-xl font-bold text-slate-800">Monitoraggio Fatturato</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {areas.length > 1 && (
+          {role === 'commercial_director' && areas.length > 1 && (
             <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="border bg-white p-2 rounded-lg text-sm">
               <option value="">Tutta Italia ({areas.length} Aree)</option>
               {areas.map(a => <option key={a} value={a}>{a}</option>)}
@@ -64,19 +65,19 @@ export default function App() {
           <select value={month} onChange={e => setMonth(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">
             {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
           </select>
-          {role === 'area_manager' && <ExcelUploader year={year} onComplete={loadData} />}
+          {isManager && <ExcelUploader year={year} onComplete={loadData} />}
           <button onClick={() => supabase.auth.signOut()} className="text-sm text-red-600 px-3 py-2">Esci</button>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
-        <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3 py-1 rounded-full ${!areaFilter && !agentFilter && !clientFilter ? 'bg-blue-600 text-white font-medium' : 'bg-white border text-slate-700'}`}>{role === 'area_manager' ? 'Tutta Italia' : 'Il Mio Riepilogo'}</button>
+        <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3 py-1 rounded-full ${!areaFilter && !agentFilter && !clientFilter ? 'bg-blue-600 text-white font-medium' : 'bg-white border text-slate-700'}`}>{role === 'commercial_director' ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
         {areaFilter && <button onClick={() => { setAgentFilter(''); setClientFilter(''); }} className="px-3 py-1 rounded-full bg-white border text-slate-700">Area: {areaFilter}</button>}
         {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Agente: {agentFilter} ✕</button>}
         {clientFilter && <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
       </div>
       <KpiCards {...totals} />
       <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />
-      {role === 'area_manager' && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
+      {isManager && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
       <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter} (${clients.length})` : `Dettaglio Clienti (${clients.length})`} rows={clients} selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch} onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
     </div>
   );
