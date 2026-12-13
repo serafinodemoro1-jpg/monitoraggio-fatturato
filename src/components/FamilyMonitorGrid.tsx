@@ -1,4 +1,4 @@
-import { formatEur } from '../utils/formatters';
+import { formatEur, formatPerc } from '../utils/formatters';
 
 export interface FamilyTotals {
   wallpaint: number; facade: number; lacquers: number; light_protective: number;
@@ -16,17 +16,26 @@ const ITEMS: { key: keyof FamilyTotals; label: string; color: string }[] = [
   { key: 'pipeline_attiva', label: 'Pipeline Attiva', color: 'border-l-emerald-600' },
 ];
 
-export function FamilyMonitorGrid({ families }: { families: FamilyTotals }) {
+export function FamilyMonitorGrid({ families, pyFamilies }: { families: FamilyTotals; pyFamilies: FamilyTotals }) {
   return (
     <div className="bg-white p-4 rounded-xl shadow-sm border mb-6">
-      <h3 className="text-xs font-bold text-slate-500 uppercase mb-3">Monitoraggio Famiglie & Extra</h3>
+      <h3 className="text-xs font-bold text-slate-500 uppercase mb-3">Monitoraggio Famiglie & Extra (vs Anno Precedente)</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {ITEMS.map(it => (
-          <div key={it.key} className={`p-3 rounded-lg bg-slate-50 border border-l-4 ${it.color}`}>
-            <p className="text-xs font-semibold text-slate-600 truncate">{it.label}</p>
-            <p className="text-base font-bold text-slate-800 mt-1">{formatEur(families[it.key])}</p>
-          </div>
-        ))}
+        {ITEMS.map(it => {
+          const curr = families[it.key], py = pyFamilies[it.key];
+          const diffPerc = py > 0 ? ((curr - py) / py) * 100 : 0;
+          const missPerc = py > 0 && curr < py ? ((py - curr) / py) * 100 : 0;
+          return (
+            <div key={it.key} className={`p-3 rounded-lg bg-slate-50 border border-l-4 ${it.color}`}>
+              <div className="flex justify-between items-center">
+                <p className="text-xs font-semibold text-slate-600 truncate">{it.label}</p>
+                {py > 0 && <span className={`text-[11px] font-bold ${diffPerc >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatPerc(diffPerc)}</span>}
+              </div>
+              <p className="text-base font-bold text-slate-800 mt-1">{formatEur(curr)}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">PY: {formatEur(py)} {missPerc > 0 ? `• Manca ${missPerc.toFixed(1)}%` : py > 0 ? '• Raggiunto' : ''}</p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
