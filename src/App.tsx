@@ -6,6 +6,7 @@ import { KpiCards } from './components/KpiCards';
 import { DrilldownTable } from './components/DrilldownTable';
 import { ExcelUploader } from './components/ExcelUploader';
 import { FamilyMonitorGrid } from './components/FamilyMonitorGrid';
+import { QuarterStatusBar } from './components/QuarterStatusBar';
 import { useDashboardData } from './hooks/useDashboardData';
 import { MONTHS } from './utils/formatters';
 
@@ -45,7 +46,7 @@ export default function App() {
   const isManager = role === 'commercial_director' || role === 'area_manager';
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
-  const { totals, agents, clients, families, pyFamilies } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
+  const { totals, agents, clients, families, pyFamilies, qStatus } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
   if (!session) return <Login />;
   const selectedClientName = clients.find(c => c.key === clientFilter)?.label || clientFilter;
 
@@ -54,9 +55,7 @@ export default function App() {
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h1 className="text-xl font-bold text-slate-800">Monitoraggio Fatturato</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setShowFamilies(v => !v)} className={`px-3 py-2 rounded-lg text-sm font-medium border ${showFamilies ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`}>
-            {showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}
-          </button>
+          <button onClick={() => setShowFamilies(v => !v)} className={`px-3 py-2 rounded-lg text-sm font-medium border ${showFamilies ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`}>{showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}</button>
           {role === 'commercial_director' && areas.length > 1 && (
             <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="border bg-white p-2 rounded-lg text-sm"><option value="">Tutta Italia ({areas.length} Aree)</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}</select>
           )}
@@ -73,6 +72,7 @@ export default function App() {
         {clientFilter && <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
       </div>
       <KpiCards {...totals} />
+      <QuarterStatusBar status={qStatus} />
       {showFamilies && <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />}
       {isManager && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
       <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter} (${clients.length})` : `Dettaglio Clienti (${clients.length})`} rows={clients} selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch} onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
