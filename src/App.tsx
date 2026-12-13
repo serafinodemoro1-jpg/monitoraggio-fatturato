@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Session } from '@supabase/supabase-js';
-import { BarChart3, Building2, Layers, LayoutDashboard, LogOut, Sparkles } from 'lucide-react';
+import { Award, BarChart3, Building2, Layers, LayoutDashboard, LogOut, Sparkles } from 'lucide-react';
 import { supabase } from './lib/supabaseClient';
 import { Login } from './components/Login';
 import { KpiCards } from './components/KpiCards';
@@ -24,7 +24,8 @@ export default function App() {
   const [clientFilter, setClientFilter] = useState<string>('');
   const [agentSearch, setAgentSearch] = useState<string>('');
   const [clientSearch, setClientSearch] = useState<string>('');
-  const [showFamilies, setShowFamilies] = useState<boolean>(false);
+  const [showPersonal, setShowPersonal] = useState<boolean>(false);
+  const [showAgentExtra, setShowAgentExtra] = useState<boolean>(false);
 
   const loadData = async () => {
     if (!session?.user?.id) return;
@@ -46,7 +47,8 @@ export default function App() {
   }, []);
   useEffect(() => { if (session) loadData(); }, [session, year]);
   const isDirector = role === 'commercial_director';
-  const isManager = isDirector || role === 'area_manager';
+  const isAreaManager = role === 'area_manager';
+  const isManager = isDirector || isAreaManager;
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
   const { totals, agents, clients, families, pyFamilies, qStatus } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
@@ -76,8 +78,13 @@ export default function App() {
               <Building2 className="w-4 h-4 shrink-0" />Dettaglio Clienti <span className={`ml-auto text-[11px] px-2 py-0.5 rounded-full ${activeTab === 'clients' ? 'bg-indigo-100 text-indigo-800' : 'bg-white/15 text-white'}`}>{clients.length}</span>
             </button>
           </nav>
-          <div className="mt-4 pt-4 border-t border-white/15 space-y-2.5">
-            <button onClick={() => setShowFamilies(v => !v)} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showFamilies ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showFamilies ? 'NASCONDI OBIETTIVI' : 'OBIETTIVI PERSONALI'}</span></button>
+          <div className="mt-4 pt-4 border-t border-white/15 space-y-2">
+            {isAreaManager && (
+              <>
+                <button onClick={() => { setShowPersonal(v => !v); setShowAgentExtra(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showPersonal ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showPersonal ? 'NASCONDI OBIETTIVI' : 'OBIETTIVI PERSONALI'}</span></button>
+                <button onClick={() => { setShowAgentExtra(v => !v); setShowPersonal(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showAgentExtra ? 'bg-emerald-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Award className="w-4 h-4 shrink-0" /><span className="truncate">{showAgentExtra ? 'NASCONDI EXTRA AGENTI' : 'EXTRA OBIETTIVI AGENTI'}</span></button>
+              </>
+            )}
             {isDirector && areas.length > 1 && (
               <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="w-full bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
             )}
@@ -94,12 +101,13 @@ export default function App() {
       </aside>
       <main className="flex-1 min-w-0 px-3.5 sm:px-6 py-4 sm:py-6">
         <div className="flex flex-wrap items-center gap-2 mb-4 text-xs sm:text-sm">
-          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-700'}`}>{isDirector ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
+          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-700'}`}>{isDirector ? 'Tutta Italia' : isAreaManager ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
           {areaFilter && <button onClick={() => { setAgentFilter(''); setClientFilter(''); }} className="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700 font-medium">Area: {areaFilter}</button>}
           {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold">Agente: {agentFilter} ✕</button>}
           {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
         </div>
-        {showFamilies && <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />}
+        {isAreaManager && showPersonal && <FamilyMonitorGrid title="OBIETTIVI PERSONALI" families={families} pyFamilies={pyFamilies} />}
+        {isAreaManager && showAgentExtra && <FamilyMonitorGrid title="EXTRA OBIETTIVI AGENTI" families={families} pyFamilies={pyFamilies} />}
         {activeTab === 'overview' ? (
           <>
             <KpiCards {...totals} />
