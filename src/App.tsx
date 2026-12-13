@@ -17,6 +17,7 @@ export default function App() {
   const [rows, setRows] = useState<any[]>([]);
   const [year, setYear] = useState<number>(2026);
   const [month, setMonth] = useState<number>(12);
+  const [prevMonth, setPrevMonth] = useState<number | null>(null);
   const [areaFilter, setAreaFilter] = useState<string>('');
   const [agentFilter, setAgentFilter] = useState<string>('');
   const [clientFilter, setClientFilter] = useState<string>('');
@@ -50,6 +51,10 @@ export default function App() {
   const { totals, agents, clients, families, pyFamilies, qStatus } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
   if (!session) return <Login />;
   const selectedClientName = clients.find(c => c.key === clientFilter)?.label || clientFilter;
+  const handleSelectQuarter = (qMonth: number) => {
+    if (month === qMonth && prevMonth !== null) { setMonth(prevMonth); setPrevMonth(null); }
+    else { if (prevMonth === null) setPrevMonth(month); setMonth(qMonth); }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/60 pb-10">
@@ -57,13 +62,8 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
-                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" />
-              </div>
-              <div>
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-1.5">Monitoraggio Fatturato <Sparkles className="w-4 h-4 text-amber-300" /></h1>
-                <p className="text-xs text-indigo-200">{MONTHS[month - 1]} {year}</p>
-              </div>
+              <div className="p-2 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20"><BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" /></div>
+              <div><h1 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-1.5">Monitoraggio Fatturato <Sparkles className="w-4 h-4 text-amber-300" /></h1><p className="text-xs text-indigo-200">{MONTHS[month - 1]} {year}</p></div>
             </div>
             <button onClick={() => supabase.auth.signOut()} className="lg:hidden flex items-center gap-1 text-xs font-semibold text-rose-100 bg-rose-500/30 border border-rose-300/30 px-2.5 py-2 rounded-xl"><LogOut className="w-4 h-4" />Esci</button>
           </div>
@@ -73,7 +73,7 @@ export default function App() {
               <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="col-span-2 sm:col-span-1 bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
             )}
             <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{[2025, 2026, 2027].map(y => <option key={y} value={y} className="text-slate-800">{y}</option>)}</select>
-            <select value={month} onChange={e => setMonth(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
+            <select value={month} onChange={e => { setMonth(Number(e.target.value)); setPrevMonth(null); }} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
             {isDirector && <div className="col-span-2 sm:col-span-1"><ExcelUploader year={year} onComplete={loadData} /></div>}
             <button onClick={() => supabase.auth.signOut()} className="hidden lg:flex items-center gap-1 text-sm font-medium text-rose-100 hover:text-white bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/30 px-3 py-2 rounded-xl transition-all"><LogOut className="w-4 h-4" />Esci</button>
           </div>
@@ -87,7 +87,7 @@ export default function App() {
           {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
         </div>
         <KpiCards {...totals} />
-        <QuarterStatusBar status={qStatus} />
+        <QuarterStatusBar status={qStatus} activeMonth={month} onSelectQuarter={handleSelectQuarter} />
         {showFamilies && <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />}
         {isManager && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
         <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter} (${clients.length})` : `Dettaglio Clienti (${clients.length})`} rows={clients} selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch} onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
@@ -95,3 +95,6 @@ export default function App() {
     </div>
   );
 }
+
+
+
