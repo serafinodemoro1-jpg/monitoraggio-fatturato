@@ -7,23 +7,23 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
   return useMemo(() => {
     const yrRows = rows.filter(r => r.year === year);
     const scope = yrRows.filter(r => (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
-    const pyScope = rows.filter(r => r.year === year - 1 && r.month === month && (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
+    const pyMonthRows = rows.filter(r => r.year === year - 1 && r.month === month);
+    const pyMap = new Map(pyMonthRows.map(r => [`${r.agent_name}__${r.client_code}`, r]));
     const checkQ = (list: any[], m: number): boolean | null => {
       const sub = list.filter(r => r.month === m);
       const t = sub.reduce((s, r) => s + Number(r.target_quarter || 0), 0);
       return t > 0 ? sub.reduce((s, r) => s + Number(r.to_ytd || 0), 0) >= t : null;
     };
     const qStatus: QStatus = { q1: checkQ(scope, 3), q2: checkQ(scope, 6), q3: checkQ(scope, 9), q4: checkQ(scope, 12) };
-    const pyMonthRev = pyScope.reduce((s, r) => s + Number(r.to_month || 0), 0);
-    const pyYtd = pyScope.reduce((s, r) => s + Number(r.to_ytd || 0), 0);
     const curr = yrRows.filter(r => r.month === month);
     const agMap = new Map<string, SummaryRow>(), allClients: SummaryRow[] = [];
     curr.forEach(r => {
+      const pyR = pyMap.get(`${r.agent_name}__${r.client_code}`);
       const clRows = yrRows.filter(x => x.agent_name === r.agent_name && x.client_code === r.client_code);
       const cQ: QStatus = { q1: checkQ(clRows, 3), q2: checkQ(clRows, 6), q3: checkQ(clRows, 9), q4: checkQ(clRows, 12) };
-      const it = { monthRev: Number(r.to_month || 0), ytd: Number(r.to_ytd || 0), pyYtd: 0, targetQ: Number(r.target_quarter || 0), openOrder: Number(r.open_order || 0), picking: Number(r.picking || 0), premioQ: Number(r.target_premio_q || 0), premioYear: Number(r.target_premio_year || 0), qStatus: cQ };
-      const ag = agMap.get(r.agent_name) || { key: r.agent_name, label: r.agent_name, monthRev: 0, ytd: 0, pyYtd: 0, targetQ: 0, openOrder: 0, picking: 0, premioQ: 0, premioYear: 0, qStatus: qStatus };
-      agMap.set(r.agent_name, { ...ag, monthRev: ag.monthRev + it.monthRev, ytd: ag.ytd + it.ytd, targetQ: ag.targetQ + it.targetQ, openOrder: ag.openOrder + it.openOrder, picking: ag.picking + it.picking, premioQ: ag.premioQ + it.premioQ, premioYear: ag.premioYear + it.premioYear });
+      const it = { monthRev: Number(r.to_month || 0), pyMonthRev: Number(pyR?.to_month || 0), ytd: Number(r.to_ytd || 0), pyYtd: Number(pyR?.to_ytd || 0), targetQ: Number(r.target_quarter || 0), openOrder: Number(r.open_order || 0), picking: Number(r.picking || 0), premioQ: Number(r.target_premio_q || 0), premioYear: Number(r.target_premio_year || 0), qStatus: cQ };
+      const ag = agMap.get(r.agent_name) || { key: r.agent_name, label: r.agent_name, monthRev: 0, pyMonthRev: 0, ytd: 0, pyYtd: 0, targetQ: 0, openOrder: 0, picking: 0, premioQ: 0, premioYear: 0, qStatus };
+      agMap.set(r.agent_name, { ...ag, monthRev: ag.monthRev + it.monthRev, pyMonthRev: ag.pyMonthRev + it.pyMonthRev, ytd: ag.ytd + it.ytd, pyYtd: ag.pyYtd + it.pyYtd, targetQ: ag.targetQ + it.targetQ, openOrder: ag.openOrder + it.openOrder, picking: ag.picking + it.picking, premioQ: ag.premioQ + it.premioQ, premioYear: ag.premioYear + it.premioYear });
       if (!agentFilter || r.agent_name === agentFilter) allClients.push({ key: r.client_code, label: r.client_name, subLabel: `(${r.client_code})`, ...it });
     });
     const sortGap = (a: SummaryRow, b: SummaryRow) => (a.ytd - a.targetQ) - (b.ytd - b.targetQ);
@@ -33,7 +33,7 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
     }).filter(a => (!agentFilter || a.key === agentFilter) && a.label.toLowerCase().includes(agentSearch.toLowerCase())).sort(sortGap);
     const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
-    const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, pyMonthRev, pyYtd, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
+    const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, pyMonthRev: a.pyMonthRev + b.pyMonthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, pyYtd: a.pyYtd + b.pyYtd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, pyMonthRev: 0, pyYtd: 0, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
     const buildFam = (y: number): FamilyTotals => {
       const l = rows.filter(r => r.year === y && r.month === month && (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
       const s = (k: keyof FamilyTotals) => l.reduce((acc, r) => acc + Number(r[k] || 0), 0);
