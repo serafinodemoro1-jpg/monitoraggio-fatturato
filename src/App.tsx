@@ -53,34 +53,37 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/60 pb-10">
       <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 text-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20 shadow-inner">
-              <BarChart3 className="w-6 h-6 text-amber-300" />
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
+                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" />
+              </div>
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-1.5">Monitoraggio Fatturato <Sparkles className="w-4 h-4 text-amber-300" /></h1>
+                <p className="text-xs text-indigo-200">{MONTHS[month - 1]} {year}</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight flex items-center gap-1.5">Monitoraggio Fatturato <Sparkles className="w-4 h-4 text-amber-300" /></h1>
-              <p className="text-xs text-indigo-200">Performance commerciale • {MONTHS[month - 1]} {year}</p>
-            </div>
+            <button onClick={() => supabase.auth.signOut()} className="lg:hidden flex items-center gap-1 text-xs font-semibold text-rose-100 bg-rose-500/30 border border-rose-300/30 px-2.5 py-2 rounded-xl"><LogOut className="w-4 h-4" />Esci</button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setShowFamilies(v => !v)} className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm ${showFamilies ? 'bg-amber-400 text-slate-900 shadow-amber-500/30' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4" />{showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}</button>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button onClick={() => setShowFamilies(v => !v)} className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm ${showFamilies ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4" />{showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}</button>
             {role === 'commercial_director' && areas.length > 1 && (
-              <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium backdrop-blur-sm focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length} Aree)</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
+              <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="col-span-2 sm:col-span-1 bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
             )}
-            <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium backdrop-blur-sm focus:outline-none">{[2025, 2026, 2027].map(y => <option key={y} value={y} className="text-slate-800">{y}</option>)}</select>
-            <select value={month} onChange={e => setMonth(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium backdrop-blur-sm focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
-            {isManager && <ExcelUploader year={year} onComplete={loadData} />}
-            <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1 text-sm font-medium text-rose-100 hover:text-white bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/30 px-3 py-2 rounded-xl transition-all"><LogOut className="w-4 h-4" />Esci</button>
+            <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{[2025, 2026, 2027].map(y => <option key={y} value={y} className="text-slate-800">{y}</option>)}</select>
+            <select value={month} onChange={e => setMonth(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-sm font-medium focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
+            {isManager && <div className="col-span-2 sm:col-span-1"><ExcelUploader year={year} onComplete={loadData} /></div>}
+            <button onClick={() => supabase.auth.signOut()} className="hidden lg:flex items-center gap-1 text-sm font-medium text-rose-100 hover:text-white bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/30 px-3 py-2 rounded-xl transition-all"><LogOut className="w-4 h-4" />Esci</button>
           </div>
         </div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 md:px-6 pt-5">
-        <div className="flex flex-wrap items-center gap-2 mb-5 text-sm">
-          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-indigo-500/25' : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'}`}>{role === 'commercial_director' ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
-          {areaFilter && <button onClick={() => { setAgentFilter(''); setClientFilter(''); }} className="px-3.5 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700 font-medium shadow-sm">Area: {areaFilter}</button>}
-          {agentFilter && <button onClick={() => setClientFilter('')} className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold shadow-sm">Agente: {agentFilter} ✕</button>}
-          {clientFilter && <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold shadow-sm">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1 hover:text-amber-200">✕</button></span>}
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5">
+        <div className="flex flex-wrap items-center gap-2 mb-4 text-xs sm:text-sm">
+          <button onClick={() => { setAreaFilter(''); setAgentFilter(''); setClientFilter(''); }} className={`px-3.5 py-1.5 rounded-full transition-all shadow-sm ${!areaFilter && !agentFilter && !clientFilter ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-700'}`}>{role === 'commercial_director' ? 'Tutta Italia' : role === 'area_manager' ? 'La Mia Area' : 'Il Mio Riepilogo'}</button>
+          {areaFilter && <button onClick={() => { setAgentFilter(''); setClientFilter(''); }} className="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700 font-medium">Area: {areaFilter}</button>}
+          {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold">Agente: {agentFilter} ✕</button>}
+          {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
         </div>
         <KpiCards {...totals} />
         <QuarterStatusBar status={qStatus} />
