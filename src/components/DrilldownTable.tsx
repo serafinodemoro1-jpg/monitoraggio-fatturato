@@ -1,15 +1,21 @@
 import { Search, Users } from 'lucide-react';
-import { formatEur, formatGap } from '../utils/formatters';
+import { formatEur, formatGap, formatPerc } from '../utils/formatters';
 import { QStatus } from './QuarterStatusBar';
 
 export interface SummaryRow {
-  key: string; label: string; subLabel?: string; monthRev: number;
+  key: string; label: string; subLabel?: string; monthRev: number; pyMonthRev: number;
   ytd: number; pyYtd: number; targetQ: number; openOrder: number; picking: number; premioQ: number; premioYear: number; qStatus: QStatus;
 }
 
 const QBadge = ({ label, ok }: { label: string; ok: boolean | null }) => (
   <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${ok === null ? 'bg-slate-100 text-slate-400' : ok ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white' : 'bg-gradient-to-r from-rose-500 to-red-600 text-white'}`}>{label}</span>
 );
+
+const PyBadge = ({ curr, py }: { curr: number; py: number }) => {
+  if (py <= 0) return null;
+  const p = ((curr - py) / py) * 100;
+  return <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${p >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{formatPerc(p)} vs PY</span>;
+};
 
 export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onSearch }: {
   title: string; rows: SummaryRow[]; onSelect?: (key: string) => void; selectedKey?: string; search: string; onSearch: (v: string) => void;
@@ -40,9 +46,9 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
                 <div className="flex gap-1 shrink-0"><QBadge label="Q1" ok={r.qStatus.q1} /><QBadge label="Q2" ok={r.qStatus.q2} /><QBadge label="Q3" ok={r.qStatus.q3} /><QBadge label="Q4" ok={r.qStatus.q4} /></div>
               </div>
               <div className="grid grid-cols-3 gap-2 bg-slate-50/90 p-2.5 rounded-xl text-xs mb-2">
-                <div><p className="text-[10px] text-slate-400 uppercase font-semibold">Fatt. Mese</p><p className="font-bold text-slate-800">{formatEur(r.monthRev)}</p></div>
+                <div><p className="text-[10px] text-slate-400 uppercase font-semibold">Fatt. Mese</p><p className="font-bold text-slate-800">{formatEur(r.monthRev)}</p><PyBadge curr={r.monthRev} py={r.pyMonthRev} /></div>
                 <div><p className="text-[10px] text-slate-400 uppercase font-semibold">TO YTD</p><p className="font-extrabold text-indigo-700">{formatEur(r.ytd)}</p></div>
-                <div className="text-right"><p className="text-[10px] text-slate-400 uppercase font-semibold">Target Q</p><p className="font-bold text-slate-700">{formatEur(r.targetQ)}</p></div>
+                <div className="text-right"><p className="text-[10px] text-slate-400 uppercase font-semibold">Target Q</p><p className="font-bold text-slate-700">{formatEur(r.targetQ)}</p><PyBadge curr={r.targetQ} py={r.pyYtd} /></div>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full mb-2 overflow-hidden"><div className="bg-gradient-to-r from-indigo-500 to-violet-500 h-full rounded-full" style={{ width: `${barW}%` }} /></div>
               <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -56,8 +62,8 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
         <table className="w-full text-sm text-left whitespace-nowrap">
           <thead className="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
             <tr>
-              <th className="p-3.5">Nome</th><th className="p-3.5">Trimestri</th><th className="p-3.5 text-right">Fatt. Mese</th>
-              <th className="p-3.5 text-right">TO YTD</th><th className="p-3.5 text-right">Target Q</th><th className="p-3.5">Distanza Target Q</th>
+              <th className="p-3.5">Nome</th><th className="p-3.5">Trimestri</th><th className="p-3.5 text-right">Fatt. Mese vs PY</th>
+              <th className="p-3.5 text-right">TO YTD</th><th className="p-3.5 text-right">Target Q vs PY</th><th className="p-3.5">Distanza Target Q</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -68,9 +74,9 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
                 <tr key={`${r.key}-${idx}`} onClick={() => onSelect?.(r.key)} className={`cursor-pointer transition-colors ${selectedKey === r.key ? 'bg-indigo-100/80 font-semibold' : 'hover:bg-indigo-50/50'}`}>
                   <td className="p-3.5 font-semibold text-slate-800">{r.label || r.subLabel} {r.label && r.subLabel && <span className="text-xs font-normal text-slate-400 ml-1">{r.subLabel}</span>}</td>
                   <td className="p-3.5 flex gap-1"><QBadge label="Q1" ok={r.qStatus.q1} /><QBadge label="Q2" ok={r.qStatus.q2} /><QBadge label="Q3" ok={r.qStatus.q3} /><QBadge label="Q4" ok={r.qStatus.q4} /></td>
-                  <td className="p-3.5 text-right font-medium text-slate-700">{formatEur(r.monthRev)}</td>
+                  <td className="p-3.5 text-right"><div className="font-semibold text-slate-800">{formatEur(r.monthRev)}</div><PyBadge curr={r.monthRev} py={r.pyMonthRev} /></td>
                   <td className="p-3.5 text-right"><span className="font-extrabold text-indigo-950">{formatEur(r.ytd)}</span><div className="w-20 ml-auto bg-slate-100 h-1 rounded-full mt-1 overflow-hidden"><div className="bg-indigo-500 h-full rounded-full" style={{ width: `${barW}%` }} /></div></td>
-                  <td className="p-3.5 text-right font-medium text-slate-600">{formatEur(r.targetQ)}</td>
+                  <td className="p-3.5 text-right"><div className="font-semibold text-slate-700">{formatEur(r.targetQ)}</div><PyBadge curr={r.targetQ} py={r.pyYtd} /></td>
                   <td className="p-3.5"><span className={`px-2.5 py-1 rounded-full text-xs font-bold ${gQ.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>{gQ.text}</span></td>
                 </tr>
               );
@@ -81,5 +87,3 @@ export function DrilldownTable({ title, rows, onSelect, selectedKey, search, onS
     </div>
   );
 }
-
-
