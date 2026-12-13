@@ -17,6 +17,14 @@ const toNum = (val: unknown): number => {
 const colIdx = (headers: any[], prefix: string): number =>
   headers.findIndex(h => String(h || '').trim().toLowerCase().startsWith(prefix.toLowerCase()));
 
+const findTargetQ = (headers: any[], row: any[]): number => {
+  for (const p of ['obiettivo q1', 'obiettivo q', 'target q', 'budget q']) {
+    const idx = colIdx(headers, p);
+    if (idx !== -1 && toNum(row[idx]) > 0) return toNum(row[idx]);
+  }
+  return 0;
+};
+
 export interface ParsedRow {
   year: number; month: number; area_name: string; agent_name: string; client_code: string; client_name: string;
   to_ytd: number; to_month: number; open_order: number; picking: number;
@@ -50,7 +58,7 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
         agent_name: agent, client_code: code, client_name: rawName || names.get(code) || p?.client_name || code,
         to_ytd: (p?.to_ytd || 0) + val('to ytd'), to_month: (p?.to_month || 0) + val('to month'),
         open_order: (p?.open_order || 0) + val('open order'), picking: (p?.picking || 0) + val('picking'),
-        target_quarter: (p?.target_quarter || 0) + val('obiettivo q1'), target_year: (p?.target_year || 0) + val('obiettivo\''),
+        target_quarter: (p?.target_quarter || 0) + findTargetQ(h, r), target_year: (p?.target_year || 0) + val('obiettivo\''),
         forecast: (p?.forecast || 0) + val('forecast'), target_premio_q: (p?.target_premio_q || 0) + val('obiettivo premio q'),
         target_premio_year: (p?.target_premio_year || 0) + val('obiettivo premio 20'),
         wallpaint: (p?.wallpaint || 0) + val('wallpaint'), facade: (p?.facade || 0) + val('facade'),
