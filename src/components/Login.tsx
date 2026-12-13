@@ -10,7 +10,7 @@ export function Login() {
     e.preventDefault();
     setError('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setError('Credenziali non valide');
+    if (error) setError(error.message);
   };
 
   return (
