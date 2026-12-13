@@ -49,13 +49,13 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
       agg.set(key, {
         year, month: monthNum, area_name: String(r['Area Manager'] || '').trim(),
         agent_name: agent, client_code: code, client_name: String(r['Nome'] || '').trim(),
-        to_ytd: (prev?.to_ytd || 0) + toNum(r['TO YTD']),
-        to_month: (prev?.to_month || 0) + toNum(r['TO Month']),
-        open_order: (prev?.open_order || 0) + toNum(r['Open order + ZT']),
-        picking: (prev?.picking || 0) + toNum(r['Picking']),
+        to_ytd: (prev?.to_ytd || 0) + findVal(r, 'TO YTD'),
+        to_month: (prev?.to_month || 0) + findVal(r, 'TO Month'),
+        open_order: (prev?.open_order || 0) + findVal(r, 'Open order'),
+        picking: (prev?.picking || 0) + findVal(r, 'Picking'),
         target_quarter: (prev?.target_quarter || 0) + findVal(r, 'Obiettivo Q1'),
         target_year: (prev?.target_year || 0) + findVal(r, 'OBIETTIVO'),
-        forecast: (prev?.forecast || 0) + toNum(r['Forecast']),
+        forecast: (prev?.forecast || 0) + findVal(r, 'Forecast'),
         target_premio_q: (prev?.target_premio_q || 0) + findVal(r, 'Obiettivo premio Q'),
         target_premio_year: (prev?.target_premio_year || 0) + findVal(r, 'Obiettivo premio 20')
       });
