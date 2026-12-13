@@ -37,6 +37,7 @@ export interface ParsedRow {
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
   const agg = new Map<string, ParsedRow>();
+  let debugShown = false;
 
   wb.SheetNames.forEach(sheetName => {
     const monthNum = detectMonth(sheetName);
@@ -46,6 +47,7 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
     if (headerIdx === -1) return;
 
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], { range: headerIdx, defval: 0 });
+    if (!debugShown && rows.length > 0) { alert('Colonne lette: ' + Object.keys(rows[0]).join(' | ')); debugShown = true; }
     rows.forEach(r => {
       const code = findText(r, ['Cliente', 'Cod']);
       const agent = findText(r, ['Agente']);
