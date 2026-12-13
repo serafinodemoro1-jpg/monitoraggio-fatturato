@@ -27,7 +27,7 @@ export default function App() {
     if (prof?.role) setRole(prof.role);
     let all: any[] = [];
     for (let from = 0; from < 10000000; from += 1000) {
-      const { data } = await supabase.from('monthly_reports').select('*').eq('year', year).range(from, from + 999);
+      const { data } = await supabase.from('monthly_reports').select('*').in('year', [year, year - 1]).range(from, from + 999);
       if (!data?.length) break;
       all = all.concat(data);
       if (data.length < 1000) break;
@@ -43,7 +43,7 @@ export default function App() {
 
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
-  const { totals, agents, clients, families } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
+  const { totals, agents, clients, families, pyFamilies } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
   if (!session) return <Login />;
   const selectedClientName = clients.find(c => c.key === clientFilter)?.label || clientFilter;
 
@@ -75,7 +75,7 @@ export default function App() {
         {clientFilter && <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
       </div>
       <KpiCards {...totals} />
-      <FamilyMonitorGrid families={families} />
+      <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />
       {role === 'area_manager' && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
       <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter} (${clients.length})` : `Dettaglio Clienti (${clients.length})`} rows={clients} selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch} onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
     </div>
