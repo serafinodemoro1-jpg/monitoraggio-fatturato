@@ -4,10 +4,8 @@ import { SummaryRow } from '../components/DrilldownTable';
 export function useDashboardData(rows: any[], year: number, month: number, agentFilter: string) {
   return useMemo(() => {
     const curr = rows.filter(r => r.year === year && r.month === month);
-    const prevMap = new Map(
-      rows.filter(r => r.year === year - 1 && r.month === month)
-        .map(r => [r.client_code, Number(r.to_ytd || 0)])
-    );
+    const pyMap = new Map(rows.filter(r => r.year === year - 1 && r.month === month)
+      .map(r => [`${r.agent_name}|${r.client_code}`, Number(r.to_ytd || 0)]));
 
     const chart = Array.from({ length: month }, (_, i) => i + 1).map(m => ({
       month: m,
@@ -19,17 +17,21 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
     const clients: SummaryRow[] = [];
 
     curr.forEach(r => {
-      const py = prevMap.get(r.client_code) || 0;
-      const item = { ytd: Number(r.to_ytd), pyYtd: py, targetQ: Number(r.target_quarter), targetYear: Number(r.target_year) };
-      const ag = agentsMap.get(r.agent_name) || { key: r.agent_name, label: r.agent_name, ytd: 0, pyYtd: 0, targetQ: 0, targetYear: 0 };
-      agentsMap.set(r.agent_name, { ...ag, ytd: ag.ytd + item.ytd, pyYtd: ag.pyYtd + py, targetQ: ag.targetQ + item.targetQ, targetYear: ag.targetYear + item.targetYear });
+      const k = `${r.agent_name}|${r.client_code}`;
+      const tQ = Number(r.target_quarter || 0);
+      const tM = Number(r.target_month || tQ);
+      const item = { monthRev: Number(r.to_month || 0), monthTarget: tM, ytd: Number(r.to_ytd || 0), pyYtd: pyMap.get(k) || 0, targetQ: tQ };
+      const ag = agentsMap.get(r.agent_name) || { key: r.agent_name, label: r.agent_name, monthRev: 0, monthTarget: 0, ytd: 0, pyYtd: 0, targetQ: 0 };
+      agentsMap.set(r.agent_name, { ...ag, monthRev: ag.monthRev + item.monthRev, monthTarget: ag.monthTarget + item.monthTarget, ytd: ag.ytd + item.ytd, pyYtd: ag.pyYtd + item.pyYtd, targetQ: ag.targetQ + item.targetQ });
       if (!agentFilter || r.agent_name === agentFilter) {
-        clients.push({ key: r.client_code, label: r.client_name, subLabel: `(${r.client_code})`, ...item });
+        clients.push({ key: k, label: r.client_name, subLabel: `(${r.client_code})`, ...item });
       }
     });
 
-    const agents = Array.from(agentsMap.values());
-    const totals = agents.reduce((a, b) => ({ ytd: a.ytd + b.ytd, pyYtd: a.pyYtd + b.pyYtd, targetQ: a.targetQ + b.targetQ, targetYear: a.targetYear + b.targetYear }), { ytd: 0, pyYtd: 0, targetQ: 0, targetYear: 0 });
+    const sortByGap = (a: SummaryRow, b: SummaryRow) => (a.ytd - a.targetQ) - (b.ytd - b.targetQ);
+    const agents = Array.from(agentsMap.values()).sort(sortByGap);
+    clients.sort(sortByGap);
+    const totals = agents.reduce((a, b) => ({ monthRev: a.monthRev + b.monthRev, monthTarget: a.monthTarget + b.monthTarget, ytd: a.ytd + b.ytd, pyYtd: a.pyYtd + b.pyYtd, targetQ: a.targetQ + b.targetQ }), { monthRev: 0, monthTarget: 0, ytd: 0, pyYtd: 0, targetQ: 0 });
     return { totals, agents, clients, chart };
   }, [rows, year, month, agentFilter]);
 }
