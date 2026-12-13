@@ -12,9 +12,9 @@ export function useDashboardData(
       ytd: scope.filter(r => r.year === year && r.month === m).reduce((s, r) => s + Number(r.to_ytd), 0),
       py: scope.filter(r => r.year === year - 1 && r.month === m).reduce((s, r) => s + Number(r.to_ytd), 0),
     }));
+    const prevMonthRev = scope.filter(r => r.year === year && r.month === month - 1).reduce((s, r) => s + Number(r.to_month || 0), 0);
     const curr = rows.filter(r => r.year === year && r.month === month);
-    const pyMap = new Map(rows.filter(r => r.year === year - 1 && r.month === month)
-      .map(r => [`${r.agent_name}|${r.client_code}`, Number(r.to_ytd || 0)]));
+    const pyMap = new Map(rows.filter(r => r.year === year - 1 && r.month === month).map(r => [`${r.agent_name}|${r.client_code}`, Number(r.to_ytd || 0)]));
     const agMap = new Map<string, SummaryRow>();
     const allClients: SummaryRow[] = [];
     curr.forEach(r => {
@@ -28,7 +28,7 @@ export function useDashboardData(
     const agents = Array.from(agMap.values()).filter(a => (!agentFilter || a.key === agentFilter) && a.label.toLowerCase().includes(agentSearch.toLowerCase())).sort(sortGap);
     const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
-    const totals = active.reduce((a, b) => ({ monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
+    const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, prevMonthRev, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
     return { totals, agents, clients, chart };
   }, [rows, year, month, agentFilter, clientFilter, agentSearch, clientSearch]);
 }
