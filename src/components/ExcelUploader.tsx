@@ -17,12 +17,12 @@ export function ExcelUploader({ year, onComplete }: { year: number; onComplete: 
         ...r, agent_id: map.get(r.agent_name.toLowerCase()) || null
       }));
       const { error } = await supabase.from('monthly_reports')
-        .upsert(payload, { onConflict: 'year,month,client_code' });
+        .upsert(payload, { onConflict: 'year,month,agent_name,client_code' });
       if (error) throw error;
       alert(`Importate ${payload.length} righe con successo!`);
       onComplete();
     } catch (err: any) {
-      alert('Errore importazione: ' + err.message);
+      alert('Errore importazione: ' + (err.details || err.message));
     } finally {
       setLoading(false);
     }
