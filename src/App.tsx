@@ -33,3 +33,59 @@ export default function App() {
     }
     setRows(all);
   };
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: l } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => l.subscription.unsubscribe();
+  }, []);
+  useEffect(() => { if (session) loadData(); }, [session, year]);
+
+  const { totals, agents, clients, chart } = useDashboardData(rows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
+  if (!session) return <Login />;
+  const selectedClientName = clients.find(c => c.key === clientFilter)?.label || clientFilter;
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-6 max-w-7xl mx-auto">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <h1 className="text-xl font-bold text-slate-800">Monitoraggio Fatturato</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={year} onChange={e => setYear(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">
+            {[2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select value={month} onChange={e => setMonth(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">
+            {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+          </select>
+          {role === 'area_manager' && <ExcelUploader year={year} onComplete={loadData} />}
+          <button onClick={() => supabase.auth.signOut()} className="text-sm text-red-600 px-3 py-2">Esci</button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
+        <button onClick={() => { setAgentFilter(''); setClientFilter(''); }}
+          className={`px-3 py-1 rounded-full ${!agentFilter && !clientFilter ? 'bg-blue-600 text-white font-medium' : 'bg-white border text-slate-700'}`}>
+          {role === 'area_manager' ? 'Tutta l’Area' : 'Il Mio Riepilogo'}
+        </button>
+        {agentFilter && (
+          <button onClick={() => setClientFilter('')} className={`px-3 py-1 rounded-full ${!clientFilter ? 'bg-blue-600 text-white font-medium' : 'bg-white border text-slate-700'}`}>
+            Agente: {agentFilter} ✕
+          </button>
+        )}
+        {clientFilter && (
+          <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">
+            Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button>
+          </span>
+        )}
+      </div>
+
+      <KpiCards {...totals} />
+      <MonthlyChart data={chart} />
+      {role === 'area_manager' && (
+        <DrilldownTable title="Riepilogo per Agente" rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch}
+          onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />
+      )}
+      <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter}` : 'Dettaglio Clienti'} rows={clients}
+        selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch}
+        onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
+    </div>
+  );
+}
