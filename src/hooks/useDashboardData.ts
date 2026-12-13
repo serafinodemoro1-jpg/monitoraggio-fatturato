@@ -7,13 +7,15 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
   return useMemo(() => {
     const yrRows = rows.filter(r => r.year === year);
     const scope = yrRows.filter(r => (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
+    const pyScope = rows.filter(r => r.year === year - 1 && r.month === month && (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
     const checkQ = (list: any[], m: number): boolean | null => {
       const sub = list.filter(r => r.month === m);
       const t = sub.reduce((s, r) => s + Number(r.target_quarter || 0), 0);
       return t > 0 ? sub.reduce((s, r) => s + Number(r.to_ytd || 0), 0) >= t : null;
     };
     const qStatus: QStatus = { q1: checkQ(scope, 3), q2: checkQ(scope, 6), q3: checkQ(scope, 9), q4: checkQ(scope, 12) };
-    const prevMonthRev = scope.filter(r => r.month === month - 1).reduce((s, r) => s + Number(r.to_month || 0), 0);
+    const pyMonthRev = pyScope.reduce((s, r) => s + Number(r.to_month || 0), 0);
+    const pyYtd = pyScope.reduce((s, r) => s + Number(r.to_ytd || 0), 0);
     const curr = yrRows.filter(r => r.month === month);
     const agMap = new Map<string, SummaryRow>(), allClients: SummaryRow[] = [];
     curr.forEach(r => {
@@ -31,7 +33,7 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
     }).filter(a => (!agentFilter || a.key === agentFilter) && a.label.toLowerCase().includes(agentSearch.toLowerCase())).sort(sortGap);
     const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
-    const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, prevMonthRev, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
+    const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, pyMonthRev, pyYtd, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
     const buildFam = (y: number): FamilyTotals => {
       const l = rows.filter(r => r.year === y && r.month === month && (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
       const s = (k: keyof FamilyTotals) => l.reduce((acc, r) => acc + Number(r[k] || 0), 0);
