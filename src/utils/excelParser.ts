@@ -29,36 +29,37 @@ export interface ParsedRow {
 }
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
-  const results: ParsedRow[] = [];
+  const agg = new Map<string, ParsedRow>();
 
   wb.SheetNames.forEach(sheetName => {
     const monthNum = detectMonth(sheetName);
     if (!monthNum) return;
-
     const raw = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[sheetName], { header: 1, defval: '' });
     const headerIdx = raw.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'cliente'));
     if (headerIdx === -1) return;
 
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], {
-      range: headerIdx, defval: 0
-    });
-
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], { range: headerIdx, defval: 0 });
     rows.forEach(r => {
       const code = String(r['Cliente'] || '').trim();
       const agent = String(r['Agente'] || '').trim();
       if (!code || !agent || code.toLowerCase().includes('totale')) return;
 
-      results.push({
-        year, month: monthNum,
-        area_name: String(r['Area Manager'] || '').trim(),
+      const key = `${monthNum}|${agent}|${code}`;
+      const prev = agg.get(key);
+      agg.set(key, {
+        year, month: monthNum, area_name: String(r['Area Manager'] || '').trim(),
         agent_name: agent, client_code: code, client_name: String(r['Nome'] || '').trim(),
-        to_ytd: toNum(r['TO YTD']), to_month: toNum(r['TO Month']),
-        open_order: toNum(r['Open order + ZT']), picking: toNum(r['Picking']),
-        target_quarter: findVal(r, 'Obiettivo Q1'), target_year: findVal(r, 'OBIETTIVO'),
-        forecast: toNum(r['Forecast']), target_premio_q: findVal(r, 'Obiettivo premio Q'),
-        target_premio_year: findVal(r, 'Obiettivo premio 20')
+        to_ytd: (prev?.to_ytd || 0) + toNum(r['TO YTD']),
+        to_month: (prev?.to_month || 0) + toNum(r['TO Month']),
+        open_order: (prev?.open_order || 0) + toNum(r['Open order + ZT']),
+        picking: (prev?.picking || 0) + toNum(r['Picking']),
+        target_quarter: (prev?.target_quarter || 0) + findVal(r, 'Obiettivo Q1'),
+        target_year: (prev?.target_year || 0) + findVal(r, 'OBIETTIVO'),
+        forecast: (prev?.forecast || 0) + toNum(r['Forecast']),
+        target_premio_q: (prev?.target_premio_q || 0) + findVal(r, 'Obiettivo premio Q'),
+        target_premio_year: (prev?.target_premio_year || 0) + findVal(r, 'Obiettivo premio 20')
       });
     });
   });
-  return results;
+  return Array.from(agg.values());
 }
