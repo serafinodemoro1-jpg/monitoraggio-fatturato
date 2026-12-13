@@ -20,6 +20,7 @@ export default function App() {
   const [clientFilter, setClientFilter] = useState<string>('');
   const [agentSearch, setAgentSearch] = useState<string>('');
   const [clientSearch, setClientSearch] = useState<string>('');
+  const [showFamilies, setShowFamilies] = useState<boolean>(false);
 
   const loadData = async () => {
     if (!session?.user?.id) return;
@@ -53,18 +54,14 @@ export default function App() {
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h1 className="text-xl font-bold text-slate-800">Monitoraggio Fatturato</h1>
         <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => setShowFamilies(v => !v)} className={`px-3 py-2 rounded-lg text-sm font-medium border ${showFamilies ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`}>
+            {showFamilies ? 'Nascondi Famiglie' : 'Monitoraggio Famiglie'}
+          </button>
           {role === 'commercial_director' && areas.length > 1 && (
-            <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="border bg-white p-2 rounded-lg text-sm">
-              <option value="">Tutta Italia ({areas.length} Aree)</option>
-              {areas.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
+            <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="border bg-white p-2 rounded-lg text-sm"><option value="">Tutta Italia ({areas.length} Aree)</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}</select>
           )}
-          <select value={year} onChange={e => setYear(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">
-            {[2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-          <select value={month} onChange={e => setMonth(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">
-            {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-          </select>
+          <select value={year} onChange={e => setYear(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">{[2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}</select>
+          <select value={month} onChange={e => setMonth(Number(e.target.value))} className="border bg-white p-2 rounded-lg text-sm">{MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}</select>
           {isManager && <ExcelUploader year={year} onComplete={loadData} />}
           <button onClick={() => supabase.auth.signOut()} className="text-sm text-red-600 px-3 py-2">Esci</button>
         </div>
@@ -76,7 +73,7 @@ export default function App() {
         {clientFilter && <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
       </div>
       <KpiCards {...totals} />
-      <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />
+      {showFamilies && <FamilyMonitorGrid families={families} pyFamilies={pyFamilies} />}
       {isManager && <DrilldownTable title={`Riepilogo per Agente (${agents.length})`} rows={agents} selectedKey={agentFilter} search={agentSearch} onSearch={setAgentSearch} onSelect={ag => { setAgentFilter(prev => prev === ag ? '' : ag); setClientFilter(''); }} />}
       <DrilldownTable title={agentFilter ? `Clienti di ${agentFilter} (${clients.length})` : `Dettaglio Clienti (${clients.length})`} rows={clients} selectedKey={clientFilter} search={clientSearch} onSearch={setClientSearch} onSelect={cl => setClientFilter(prev => prev === cl ? '' : cl)} />
     </div>
