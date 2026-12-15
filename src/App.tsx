@@ -12,11 +12,12 @@ import { useDashboardData } from './hooks/useDashboardData';
 import { MONTHS } from './utils/formatters';
 
 export default function App() {
+  const now = new Date();
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<string>('agent');
   const [rows, setRows] = useState<any[]>([]);
-  const [year, setYear] = useState<number>(2026);
-  const [month, setMonth] = useState<number>(12);
+  const [year, setYear] = useState<number>(now.getFullYear());
+  const [month, setMonth] = useState<number>(now.getMonth() + 1);
   const [prevMonth, setPrevMonth] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'clients'>('overview');
   const [areaFilter, setAreaFilter] = useState<string>('');
@@ -26,7 +27,6 @@ export default function App() {
   const [clientSearch, setClientSearch] = useState<string>('');
   const [showPersonal, setShowPersonal] = useState<boolean>(false);
   const [showAgentExtra, setShowAgentExtra] = useState<boolean>(false);
-
   const loadData = async () => {
     if (!session?.user?.id) return;
     const { data: prof } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
@@ -58,7 +58,7 @@ export default function App() {
     if (month === qMonth && prevMonth !== null) { setMonth(prevMonth); setPrevMonth(null); }
     else { if (prevMonth === null) setPrevMonth(month); setMonth(qMonth); }
   };
-
+  const hasFamData = Object.values(families).some(v => v > 0);
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/60 flex flex-col lg:flex-row">
       <aside className="lg:w-64 shrink-0 bg-gradient-to-b from-blue-800 via-indigo-800 to-violet-900 text-white shadow-xl flex flex-col justify-between">
@@ -79,7 +79,7 @@ export default function App() {
             </button>
           </nav>
           <div className="mt-4 pt-4 border-t border-white/15 space-y-2">
-            {isAreaManager && (
+            {isAreaManager && hasFamData && (
               <>
                 <button onClick={() => { setShowPersonal(v => !v); setShowAgentExtra(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showPersonal ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showPersonal ? 'NASCONDI OBIETTIVI' : 'OBIETTIVI PERSONALI'}</span></button>
                 <button onClick={() => { setShowAgentExtra(v => !v); setShowPersonal(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showAgentExtra ? 'bg-emerald-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Award className="w-4 h-4 shrink-0" /><span className="truncate">{showAgentExtra ? 'NASCONDI EXTRA AGENTI' : 'EXTRA OBIETTIVI AGENTI'}</span></button>
@@ -106,8 +106,8 @@ export default function App() {
           {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold">Agente: {agentFilter} ✕</button>}
           {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
         </div>
-        {isAreaManager && showPersonal && <FamilyMonitorGrid title="OBIETTIVI PERSONALI" families={families} pyFamilies={pyFamilies} />}
-        {isAreaManager && showAgentExtra && <FamilyMonitorGrid title="EXTRA OBIETTIVI AGENTI" families={families} pyFamilies={pyFamilies} />}
+        {isAreaManager && hasFamData && showPersonal && <FamilyMonitorGrid title="OBIETTIVI PERSONALI" families={families} pyFamilies={pyFamilies} />}
+        {isAreaManager && hasFamData && showAgentExtra && <FamilyMonitorGrid title="EXTRA OBIETTIVI AGENTI" families={families} pyFamilies={pyFamilies} />}
         {activeTab === 'overview' ? (
           <>
             <KpiCards {...totals} />
