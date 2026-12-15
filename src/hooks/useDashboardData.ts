@@ -10,6 +10,9 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
     const pyMonthRows = rows.filter(r => r.year === year - 1 && r.month === month);
     const pyMap = new Map(pyMonthRows.map(r => [`${r.agent_name}__${r.client_code}`, r]));
     const checkQ = (list: any[], m: number): boolean | null => {
+      const qMonths = [m - 2, m - 1, m];
+      const hasData = list.some(r => qMonths.includes(r.month) && (Number(r.to_month || 0) > 0 || Number(r.to_ytd || 0) > 0));
+      if (!hasData) return null;
       const sub = list.filter(r => r.month === m);
       const t = sub.reduce((s, r) => s + Number(r.target_quarter || 0), 0);
       return t > 0 ? sub.reduce((s, r) => s + Number(r.to_ytd || 0), 0) >= t : null;
