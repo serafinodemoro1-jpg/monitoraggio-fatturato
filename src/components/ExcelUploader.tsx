@@ -34,7 +34,7 @@ export function ExcelUploader({ year, onComplete }: { year: number; onComplete: 
   const saveRows = async (rows: any[], profList: typeof profiles, mapping: Record<string, string>) => {
     setLoading(true);
     try {
-      const { error: delErr } = await supabase.from('monthly_reports').delete().eq('year', year);
+      const { error: delErr } = await supabase.from('monthly_reports').delete().eq('year', year).not('client_code', 'in', '("PREMI_AGENTE","PREMI_AM")');
       if (delErr) throw delErr;
       const map = new Map(profList.map(p => [p.full_name.trim().toLowerCase(), p.id]));
       const payload = rows.map(r => {
