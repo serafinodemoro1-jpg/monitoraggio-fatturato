@@ -13,7 +13,10 @@ export async function checkExcelAnomalies(parsed: any[], year: number): Promise<
     .select('client_code, client_name, agent_name')
     .eq('year', year);
 
-  const validAgents = new Set(profiles?.map(p => p.full_name.trim().toLowerCase()));
+  const validAgents = new Set<string>([
+    ...(profiles?.map(p => p.full_name?.trim().toLowerCase()) || []),
+    ...(existing?.map(e => e.agent_name?.trim().toLowerCase()) || []),
+  ]);
   const clientMap = new Map(existing?.map(r => [r.client_code, r.agent_name]));
 
   const missingAgents = new Set<string>();
@@ -22,10 +25,10 @@ export async function checkExcelAnomalies(parsed: any[], year: number): Promise<
 
   for (const r of parsed) {
     const agKey = r.agent_name?.trim().toLowerCase();
-    if (!validAgents.has(agKey)) missingAgents.add(r.agent_name);
+    if (agKey && !validAgents.has(agKey)) missingAgents.add(r.agent_name.trim());
     if (!clientMap.has(r.client_code)) {
       newClients.set(r.client_code, { code: r.client_code, name: r.client_name, agent: r.agent_name });
-    } else if (clientMap.get(r.client_code)?.toLowerCase() !== agKey) {
+    } else if (clientMap.get(r.client_code)?.trim().toLowerCase() !== agKey) {
       reassigned.set(r.client_code, { code: r.client_code, name: r.client_name, oldAgent: clientMap.get(r.client_code), newAgent: r.agent_name });
     }
   }
