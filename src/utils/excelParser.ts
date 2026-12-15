@@ -19,7 +19,7 @@ const colIdx = (headers: any[], prefix: string): number =>
 
 export interface ParsedRow {
   year: number; month: number; area_name: string; agent_name: string; client_code: string; client_name: string;
-  to_month: number; py_month: number; to_ytd: number; target_month: number; target_quarter: number;
+  to_month: number; py_month: number; to_ytd: number; open_order: number; picking: number; target_month: number; target_quarter: number;
 }
 export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow[] {
   const wb = XLSX.read(buffer, { type: 'array' });
@@ -46,7 +46,8 @@ export function parseExcelWorkbook(buffer: ArrayBuffer, year: number): ParsedRow
         year, month: monthNum, area_name: (String(r[iArea] || '').trim() || 'NON ASSEGNATA').toUpperCase(),
         agent_name: agent, client_code: code, client_name: rawName || names.get(code) || p?.client_name || code,
         to_month: (p?.to_month || 0) + val('to month'), py_month: (p?.py_month || 0) + val('py month'),
-        to_ytd: (p?.to_ytd || 0) + val('to ytd'),
+        to_ytd: (p?.to_ytd || 0) + val('to ytd'), open_order: (p?.open_order || 0) + val('open order'),
+        picking: (p?.picking || 0) + val('picking'),
         target_month: (p?.target_month || 0) + (val('obiettivo mese') || val('target mese')),
         target_quarter: (p?.target_quarter || 0) + (val('obiettivo q') || val('target q'))
       });
