@@ -5,9 +5,10 @@ import { QStatus } from '../components/QuarterStatusBar';
 
 export function useDashboardData(rows: any[], year: number, month: number, agentFilter: string, clientFilter: string, agentSearch: string, clientSearch: string) {
   return useMemo(() => {
-    const yrRows = rows.filter(r => r.year === year);
+    const isPrize = (r: any) => r.client_code === 'PREMI_AGENTE' || r.client_code === 'PREMI_AM';
+    const yrRows = rows.filter(r => r.year === year && !isPrize(r));
     const scope = yrRows.filter(r => (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
-    const pyMonthRows = rows.filter(r => r.year === year - 1 && r.month === month);
+    const pyMonthRows = rows.filter(r => r.year === year - 1 && r.month === month && !isPrize(r));
     const pyMap = new Map(pyMonthRows.map(r => [`${r.agent_name}__${r.client_code}`, r]));
     const checkQ = (list: any[], m: number): boolean | null => {
       const sub = list.filter(r => r.month === m);
@@ -38,11 +39,15 @@ export function useDashboardData(rows: any[], year: number, month: number, agent
     const clients = allClients.filter(c => (!clientFilter || c.key === clientFilter) && `${c.label} ${c.subLabel}`.toLowerCase().includes(clientSearch.toLowerCase())).sort(sortGap);
     const active = clientFilter ? allClients.filter(c => c.key === clientFilter) : allClients;
     const totals = active.reduce((a, b) => ({ ...a, monthRev: a.monthRev + b.monthRev, pyMonthRev: a.pyMonthRev + b.pyMonthRev, targetMonth: a.targetMonth + b.targetMonth, openOrder: a.openOrder + b.openOrder, picking: a.picking + b.picking, ytd: a.ytd + b.ytd, pyYtd: a.pyYtd + b.pyYtd, targetQ: a.targetQ + b.targetQ, premioQ: a.premioQ + b.premioQ, premioYear: a.premioYear + b.premioYear }), { monthRev: 0, pyMonthRev: 0, targetMonth: 0, pyYtd: 0, openOrder: 0, picking: 0, ytd: 0, targetQ: 0, premioQ: 0, premioYear: 0 });
-    const buildFam = (y: number): FamilyTotals => {
-      const l = rows.filter(r => r.year === y && r.month === month && (!agentFilter || r.agent_name === agentFilter) && (!clientFilter || r.client_code === clientFilter));
+    const buildFam = (y: number, code: string): FamilyTotals => {
+      const l = rows.filter(r => r.year === y && r.month === month && r.client_code === code && (!agentFilter || r.agent_name === agentFilter));
       const s = (k: keyof FamilyTotals) => l.reduce((acc, r) => acc + Number(r[k] || 0), 0);
       return { wallpaint: s('wallpaint'), facade: s('facade'), lacquers: s('lacquers'), light_protective: s('light_protective'), lic: s('lic'), etics: s('etics'), extra_budget: s('extra_budget'), pipeline_attiva: s('pipeline_attiva') };
     };
-    return { totals, agents, clients, families: buildFam(year), pyFamilies: buildFam(year - 1), qStatus };
+    return {
+      totals, agents, clients, qStatus,
+      amFam: buildFam(year, 'PREMI_AM'), pyAmFam: buildFam(year - 1, 'PREMI_AM'),
+      agFam: buildFam(year, 'PREMI_AGENTE'), pyAgFam: buildFam(year - 1, 'PREMI_AGENTE')
+    };
   }, [rows, year, month, agentFilter, clientFilter, agentSearch, clientSearch]);
 }
