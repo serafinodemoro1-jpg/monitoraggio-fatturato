@@ -6,6 +6,7 @@ import { Login } from './components/Login';
 import { KpiCards } from './components/KpiCards';
 import { DrilldownTable } from './components/DrilldownTable';
 import { ExcelUploader } from './components/ExcelUploader';
+import { PrizesUploader } from './components/PrizesUploader';
 import { FamilyMonitorGrid } from './components/FamilyMonitorGrid';
 import { QuarterStatusBar } from './components/QuarterStatusBar';
 import { useDashboardData } from './hooks/useDashboardData';
@@ -92,7 +93,7 @@ export default function App() {
               <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white/15 text-white border border-white/25 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium focus:outline-none">{[2025, 2026, 2027].map(y => <option key={y} value={y} className="text-slate-800">{y}</option>)}</select>
               <select value={month} onChange={e => { setMonth(Number(e.target.value)); setPrevMonth(null); }} className="bg-white/15 text-white border border-white/25 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium focus:outline-none">{MONTHS.map((m, i) => <option key={i} value={i + 1} className="text-slate-800">{m}</option>)}</select>
             </div>
-            {isDirector && <div className="pt-1"><ExcelUploader year={year} onComplete={loadData} /></div>}
+            {isDirector && <div className="pt-1 space-y-2"><ExcelUploader year={year} onComplete={loadData} /><PrizesUploader year={year} onComplete={loadData} /></div>}
           </div>
         </div>
         <div className="hidden lg:block p-4 border-t border-white/15">
