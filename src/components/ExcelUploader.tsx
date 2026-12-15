@@ -34,13 +34,14 @@ export function ExcelUploader({ year, onComplete }: { year: number; onComplete: 
   const saveRows = async (rows: any[], profList: typeof profiles, mapping: Record<string, string>) => {
     setLoading(true);
     try {
-      const zeros = { wallpaint: 0, facade: 0, lacquers: 0, light_protective: 0, lic: 0, etics: 0, extra_budget: 0, pipeline_attiva: 0, target_premio_q: 0, target_premio_year: 0 };
+      const { error: delErr } = await supabase.from('monthly_reports').delete().eq('year', year);
+      if (delErr) throw delErr;
       const map = new Map(profList.map(p => [p.full_name.trim().toLowerCase(), p.id]));
       const payload = rows.map(r => {
         const finalAgent = mapping[r.agent_name] || r.agent_name;
-        return { ...zeros, ...r, agent_name: finalAgent, agent_id: map.get(finalAgent.trim().toLowerCase()) || null };
+        return { ...r, agent_name: finalAgent, agent_id: map.get(finalAgent.trim().toLowerCase()) || null };
       });
-      const { error } = await supabase.from('monthly_reports').upsert(payload, { onConflict: 'year,month,agent_name,client_code' });
+      const { error } = await supabase.from('monthly_reports').insert(payload);
       if (error) throw error;
       alert(`Importate ${payload.length} righe con successo!`);
       setDiff(null);
