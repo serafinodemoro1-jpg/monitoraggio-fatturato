@@ -11,7 +11,6 @@ interface Props {
 
 export function AnomalyModal({ diff, profiles, onCancel, onConfirm }: Props) {
   const [mapping, setMapping] = useState<Record<string, string>>({});
-
   const allMapped = diff.missingAgents.every(ag => Boolean(mapping[ag]));
 
   return (
@@ -26,12 +25,13 @@ export function AnomalyModal({ diff, profiles, onCancel, onConfirm }: Props) {
         <div className="p-4 overflow-y-auto space-y-4 text-sm">
           {diff.missingAgents.length > 0 && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
-              <p className="font-bold text-rose-800">Agenti non trovati ({diff.missingAgents.length}) - Associa profilo:</p>
+              <p className="font-bold text-rose-800">Agenti non trovati ({diff.missingAgents.length}) - Associa o crea:</p>
               {diff.missingAgents.map(ag => (
                 <div key={ag} className="flex items-center justify-between gap-2">
                   <span className="font-medium text-rose-900">{ag}</span>
                   <select value={mapping[ag] || ''} onChange={e => setMapping({ ...mapping, [ag]: e.target.value })} className="border rounded-lg px-2 py-1 text-xs bg-white">
-                    <option value="">-- Seleziona Agente --</option>
+                    <option value="">-- Seleziona Azione --</option>
+                    <option value={ag}>➕ Crea nuova risorsa ({ag})</option>
                     {profiles.map(p => <option key={p.id} value={p.full_name}>{p.full_name}</option>)}
                   </select>
                 </div>
