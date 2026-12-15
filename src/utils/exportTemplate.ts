@@ -4,7 +4,7 @@ const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'L
 
 const getHeaders = (m: number) => {
   const qCol = m <= 3 ? 'Obiettivo Q1' : m <= 6 ? 'Obiettivo Q1+Q2' : m <= 9 ? 'Obiettivo Q1+Q2+Q3' : 'Obiettivo Q1+Q2+Q3+Q4';
-  return ['Area Manager', 'Agente', 'Cliente', 'Nome', 'TO Month', 'PY Month', 'TO YTD', 'Obiettivo Mese', qCol];
+  return ['Area Manager', 'Agente', 'Cliente', 'Nome', 'TO Month', 'PY Month', 'TO YTD', 'Open order + ZT', 'Picking', 'Obiettivo Mese', qCol];
 };
 
 export function downloadExcelTemplate() {
@@ -15,7 +15,7 @@ export function downloadExcelTemplate() {
     const rows = [
       ['MONITORAGGIO FATTURATO - COMPILARE DALLA RIGA 5 IN POI (NON MODIFICARE LA RIGA 4)'],
       [], [], getHeaders(m),
-      ['AREA 3 CENTER', 'DAMA S.R.L.', '5909506', 'FOCARDI E CERBAI EDILIZIA S.R.L.', 15000, 12000, 15000, 75000, qVal]
+      ['AREA 3 CENTER', 'DAMA S.R.L.', '5909506', 'FOCARDI E CERBAI EDILIZIA S.R.L.', 15000, 12000, 15000, 12000, 4500, 75000, qVal]
     ];
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, name);
