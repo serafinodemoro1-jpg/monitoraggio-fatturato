@@ -26,8 +26,8 @@ export default function App() {
   const [clientFilter, setClientFilter] = useState<string>('');
   const [agentSearch, setAgentSearch] = useState<string>('');
   const [clientSearch, setClientSearch] = useState<string>('');
-  const [showPersonal, setShowPersonal] = useState<boolean>(false);
-  const [showAgentExtra, setShowAgentExtra] = useState<boolean>(false);
+  const [showAmPrizes, setShowAmPrizes] = useState<boolean>(false);
+  const [showAgentPrizes, setShowAgentPrizes] = useState<boolean>(false);
   const loadData = async () => {
     if (!session?.user?.id) return;
     const { data: prof } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
@@ -52,14 +52,15 @@ export default function App() {
   const isManager = isDirector || isAreaManager;
   const areas = Array.from(new Set(rows.map(r => r.area_name).filter(Boolean))).sort();
   const areaRows = areaFilter ? rows.filter(r => r.area_name === areaFilter) : rows;
-  const { totals, agents, clients, families, pyFamilies, qStatus } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
+  const { totals, agents, clients, qStatus, amFam, pyAmFam, agFam, pyAgFam } = useDashboardData(areaRows, year, month, agentFilter, clientFilter, agentSearch, clientSearch);
   if (!session) return <Login />;
   const selectedClientName = clients.find(c => c.key === clientFilter)?.label || clientFilter;
   const handleSelectQuarter = (qMonth: number) => {
     if (month === qMonth && prevMonth !== null) { setMonth(prevMonth); setPrevMonth(null); }
     else { if (prevMonth === null) setPrevMonth(month); setMonth(qMonth); }
   };
-  const hasFamData = Object.values(families).some(v => v > 0);
+  const hasAmData = Object.values(amFam).some(v => v > 0);
+  const hasAgData = Object.values(agFam).some(v => v > 0);
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/60 flex flex-col lg:flex-row">
       <aside className="lg:w-64 shrink-0 bg-gradient-to-b from-blue-800 via-indigo-800 to-violet-900 text-white shadow-xl flex flex-col justify-between">
@@ -80,11 +81,11 @@ export default function App() {
             </button>
           </nav>
           <div className="mt-4 pt-4 border-t border-white/15 space-y-2">
-            {isAreaManager && hasFamData && (
-              <>
-                <button onClick={() => { setShowPersonal(v => !v); setShowAgentExtra(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showPersonal ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showPersonal ? 'NASCONDI OBIETTIVI' : 'OBIETTIVI PERSONALI'}</span></button>
-                <button onClick={() => { setShowAgentExtra(v => !v); setShowPersonal(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showAgentExtra ? 'bg-emerald-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Award className="w-4 h-4 shrink-0" /><span className="truncate">{showAgentExtra ? 'NASCONDI EXTRA AGENTI' : 'EXTRA OBIETTIVI AGENTI'}</span></button>
-              </>
+            {isManager && hasAmData && (
+              <button onClick={() => { setShowAmPrizes(v => !v); setShowAgentPrizes(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showAmPrizes ? 'bg-amber-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Layers className="w-4 h-4 shrink-0" /><span className="truncate">{showAmPrizes ? 'NASCONDI PREMI AM' : 'PREMI AREA MANAGER'}</span></button>
+            )}
+            {hasAgData && (
+              <button onClick={() => { setShowAgentPrizes(v => !v); setShowAmPrizes(false); }} className={`w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${showAgentPrizes ? 'bg-emerald-400 text-slate-900' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'}`}><Award className="w-4 h-4 shrink-0" /><span className="truncate">{showAgentPrizes ? 'NASCONDI PREMI AGENTI' : 'PREMI AGENTI'}</span></button>
             )}
             {isDirector && areas.length > 1 && (
               <select value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setAgentFilter(''); setClientFilter(''); }} className="w-full bg-white/15 text-white border border-white/25 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium focus:outline-none"><option value="" className="text-slate-800">Tutta Italia ({areas.length})</option>{areas.map(a => <option key={a} value={a} className="text-slate-800">{a}</option>)}</select>
@@ -107,8 +108,8 @@ export default function App() {
           {agentFilter && <button onClick={() => setClientFilter('')} className="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold">Agente: {agentFilter} ✕</button>}
           {clientFilter && <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold">Cliente: {selectedClientName} <button onClick={() => setClientFilter('')} className="ml-1">✕</button></span>}
         </div>
-        {isAreaManager && hasFamData && showPersonal && <FamilyMonitorGrid title="OBIETTIVI PERSONALI" families={families} pyFamilies={pyFamilies} />}
-        {isAreaManager && hasFamData && showAgentExtra && <FamilyMonitorGrid title="EXTRA OBIETTIVI AGENTI" families={families} pyFamilies={pyFamilies} />}
+        {isManager && hasAmData && showAmPrizes && <FamilyMonitorGrid title="PREMI AREA MANAGER" families={amFam} pyFamilies={pyAmFam} />}
+        {hasAgData && showAgentPrizes && <FamilyMonitorGrid title="PREMI AGENTI" families={agFam} pyFamilies={pyAgFam} />}
         {activeTab === 'overview' ? (
           <>
             <KpiCards {...totals} />
